@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -e
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 CACHE_DIR=".build_cache"
 FORCE=0
 if [[ "${1:-}" == "--force" || "${1:-}" == "-f" ]]; then
@@ -31,6 +34,13 @@ if [[ ! -f "$CACHE_DIR/cxx" || "$(cat "$CACHE_DIR/cxx")" != "$CXX" ]]; then
   printf '%s' "$CXX" > "$CACHE_DIR/cxx"
 fi
 
+TMP_HASHES="$(mktemp "$CACHE_DIR/hashes.XXXXXX")"
+LATEX_OUT="$(mktemp -d "$CACHE_DIR/t.XXXXXX")"
+cleanup() {
+  rm -rf "$TMP_HASHES" "$LATEX_OUT"
+}
+trap cleanup EXIT
+
 md5_short() {
   if command -v md5sum >/dev/null 2>&1; then
     md5sum | cut -c-6
@@ -40,7 +50,6 @@ md5_short() {
 }
 
 echo "=== 1. Check sintassi C++ + Hash ($CXX) ==="
-: > hashes.tex
 compiled=0
 skipped=0
 
@@ -61,7 +70,7 @@ while IFS= read -r f; do
     if [[ $FORCE -eq 0 && -f "$cache_file" && ! "$f" -nt "$cache_file" \
           && ! "code/contest/template.hpp" -nt "$cache_file" ]]; then
       h="$(cat "$cache_file")"
-      printf '\\trdsetHash{%s}{%s}\n' "$f" "$h" >> hashes.tex
+      printf '\\trdsetHash{%s}{%s}\n' "$f" "$h" >> "$TMP_HASHES"
       skipped=$((skipped + 1))
       continue
     fi
@@ -70,18 +79,23 @@ while IFS= read -r f; do
     h=$("$CXX" -E -dD -P -fpreprocessed -x c++ "$f" | tr -d '[:space:]' | md5_short)
     echo "Compilo $f [$h]..."
     printf '%s\n' "$h" > "$cache_file"
-    printf '\\trdsetHash{%s}{%s}\n' "$f" "$h" >> hashes.tex
+    printf '\\trdsetHash{%s}{%s}\n' "$f" "$h" >> "$TMP_HASHES"
     compiled=$((compiled + 1))
   fi
 done < <(find code -name "*.cpp" | sort)
+
+if [[ ! -f hashes.tex ]] || ! cmp -s "$TMP_HASHES" hashes.tex; then
+  mv -f "$TMP_HASHES" hashes.tex
+fi
 
 echo "C++: $compiled compilati, $skipped invariati (cache)."
 
 echo "=== 2. Compilazione PDF (3 passaggi per indice e header) ==="
 run_latex() {
-  if ! pdflatex -interaction=nonstopmode -halt-on-error main.tex > /dev/null; then
+  if ! pdflatex -interaction=nonstopmode -halt-on-error \
+       -output-directory="$LATEX_OUT" -jobname=trd main.tex > /dev/null; then
     echo "ERRORE LaTeX:"
-    grep -a -A 5 "^!" main.log || tail -n 20 main.log
+    grep -a -A 5 "^!" "$LATEX_OUT/trd.log" || tail -n 20 "$LATEX_OUT/trd.log"
     exit 1
   fi
 }
@@ -89,9 +103,19 @@ run_latex
 run_latex
 run_latex
 
-echo "=== 3. Conteggio pagine ==="
+pages_info=""
 if command -v pdfinfo >/dev/null 2>&1; then
-  pdfinfo main.pdf | grep Pages
+  pages_info="$(pdfinfo "$LATEX_OUT/trd.pdf" | grep Pages || true)"
+fi
+if [[ -z "$pages_info" ]]; then
+  pages_info="$(tr -d '\r\n' < "$LATEX_OUT/trd.log" | grep -oE 'Output written on [^()]*\.pdf \([0-9]+ pages?' | sed 's/.*(\([0-9]*\) page.*/Pages: \1/' || true)"
+fi
+
+mv -f "$LATEX_OUT/trd.pdf" main.pdf
+
+echo "=== 3. Conteggio pagine ==="
+if [[ -n "$pages_info" ]]; then
+  echo "$pages_info"
 else
-  grep -oE 'Output written on main\.pdf \([0-9]+ pages?' main.log | sed 's/.*(\([0-9]*\) page.*/Pages: \1/' || echo "Apri main.pdf per controllare le pagine (max 25)."
+  echo "Apri main.pdf per controllare le pagine (max 25)."
 fi
