@@ -34,6 +34,12 @@ ll mod_inv(ll a, ll m) {
   return mod_norm(x, m);
 }
 
+ll mod_div(ll a, ll b, ll m) {
+  ll inv = mod_inv(b, m);
+  if (inv == -1) return -1;
+  return (ll)((i128)mod_norm(a, m) * inv % m);
+}
+
 // CRT: x == a1 (mod m1) e x == a2 (mod m2) -> {x, lcm}
 // Ritorna {-1, -1} se non ha soluzione (anche m1,m2 non coprimi)
 pair<ll, ll> crt(ll a1, ll m1, ll a2, ll m2) {

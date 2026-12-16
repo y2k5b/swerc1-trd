@@ -1,7 +1,7 @@
 \section{Matematica, Teoria dei Numeri e Geometria 2D}
 
-\algo[Binpow/CRT]{Binpow, ExtGCD, ModInv \& CRT}{O(\log N)}{64-bit}
-  {Esponenziazione modulare, inverso modulare (anche con $m$ non primo), equazioni diofantee $ax+by=g$, Teorema Cinese del Resto (anche con moduli non coprimi).}
+\algo[Binpow/CRT]{Binpow, ExtGCD, ModInv/Div \& CRT}{O(\log N)}{64-bit}
+  {Esponenziazione modulare, inverso e divisione modulare (anche con $m$ non primo), equazioni diofantee $ax+by=g$, Teorema Cinese del Resto (anche con moduli non coprimi).}
   {Usa \texttt{binpow} per potenze con esponenti fino a $10^{18}$ e \texttt{crt} per fondere congruenze una alla volta. Vedi sotto esempi concreti di CRT e equazioni diofantee.}
   {In C++ \texttt{a \% m} può essere negativo $\to$ normalizza sempre con \texttt{((a \% m) + m) \% m}; in CRT verifica che l'\texttt{lcm} finale stia in \texttt{ll} ($\le 9\cdot 10^{18}$).}
   {code/math_geo/mod_nt.cpp}
