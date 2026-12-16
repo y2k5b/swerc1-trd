@@ -1,0 +1,213 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{trd}[2026/12/16 SWERC TRD style]
+
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[T1]{fontenc}
+
+% Font: Palatino (testo + math) + Bera Mono (codice)
+\RequirePackage[sc]{mathpazo}
+\RequirePackage[scaled=0.83]{beramono}
+\pdfmapfile{+bera.map}
+% (Se avevi scelto Inconsolata al posto di Bera Mono, sostituisci le 2 righe sopra con:)
+% \RequirePackage[varl,varqu,scaled=0.92]{zi4}
+
+\RequirePackage{upquote}
+\RequirePackage{microtype}
+\DisableLigatures[>,<,-]{encoding = *, family = tt*}
+
+\RequirePackage[a4paper,landscape,top=13mm,bottom=7mm,left=7mm,right=7mm,headheight=13pt,headsep=3mm]{geometry}
+\RequirePackage{multicol}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{listings}
+\RequirePackage{xcolor}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx}
+\RequirePackage{enumitem}
+
+% Dimensioni centralizzate ({corpo}{interlinea})
+\newcommand{\trdtext}{\normalfont\fontsize{7.8}{9.4}\selectfont}
+\newcommand{\trdcode}{\ttfamily\fontsize{7.1}{8.4}\selectfont}
+
+\setlength{\columnsep}{4.5mm}
+\setlength{\columnseprule}{0.25pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\raggedcolumns
+\setlist{nosep,leftmargin=*}
+\renewcommand{\contentsname}{Indice}
+
+% Metadati team (regolamento SWERC)
+\newcommand{\@trduni}{Università di Trento}
+\newcommand{\@trdteam}{lupastri}
+\newcommand{\trdheader}[2]{\renewcommand{\@trduni}{#1}\renewcommand{\@trdteam}{#2}}
+
+% Contatore automatico righe totali stile KACTL
+\newread\trd@file
+\newcount\trd@lines
+\newcommand{\trdcountlines}[1]{%
+  \IfFileExists{#1}{%
+    \trd@lines=0\relax
+    \openin\trd@file=#1\relax
+    \loop\unless\ifeof\trd@file
+      \readline\trd@file to \trd@tmp
+      \unless\ifeof\trd@file
+        \advance\trd@lines by 1\relax
+      \fi
+    \repeat
+    \closein\trd@file
+    \the\trd@lines\ righe%
+  }{0 righe}%
+}
+
+% Hash automatico del codice (generato da build.sh in hashes.tex, solo per \algo)
+\newcommand{\trdsetHash}[2]{%
+  \expandafter\gdef\csname trdhash@\detokenize{#1}\endcsname{#2}%
+}
+\newcommand{\trdgetHash}[1]{%
+  \@ifundefined{trdhash@\detokenize{#1}}{%
+    \textcolor{red}{\texttt{NOHASH}}\ \textbar\ %
+  }{%
+    \texttt{\textbf{\csname trdhash@\detokenize{#1}\endcsname}}\ \textbar\ %
+  }%
+}
+\AtBeginDocument{\InputIfFileExists{hashes.tex}{}{}}
+
+% Raccolta automatica argomenti per facciata (aggiornata al 2o passaggio)
+\newcommand{\trd@carry}{}
+\newcommand{\trdaddtopic}[2]{%
+  \@ifundefined{trdpage#1}{%
+    \expandafter\gdef\csname trdpage#1\endcsname{#2}%
+  }{%
+    \expandafter\g@addto@macro\csname trdpage#1\endcsname{ \textperiodcentered\ #2}%
+  }%
+  \expandafter\gdef\csname trdlast#1\endcsname{#2}%
+}
+\newcommand{\trdmark}[1]{%
+  \protected@write\@auxout{}{\string\trdaddtopic{\thepage}{#1}}%
+}
+\newcommand{\trdheadertopics}{%
+  \@ifundefined{trdpage\thepage}{%
+    \ifx\trd@carry\@empty\else\trd@carry\ (cont.)\fi
+  }{%
+    \csname trdpage\thepage\endcsname
+    \expandafter\xdef\expandafter\trd@carry\expandafter{\csname trdlast\thepage\endcsname}%
+  }%
+}
+
+% Header: Uni+Team (sx) | Argomenti della facciata + Pagina (dx)
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textbf{\@trduni} --- \@trdteam}
+\fancyhead[R]{%
+  {\fontsize{7.2}{8}\selectfont\color{black!70}\trdheadertopics}%
+  \hspace{6pt}\small\textbf{\thepage}%
+}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\sectionmark}[1]{}
+\renewcommand{\subsectionmark}[1]{}
+
+% Titoli compatti
+\titleformat{\section}{\normalfont\fontsize{9.5}{11}\selectfont\bfseries}{\thesection.}{0.4em}{}[{\titlerule[0.5pt]}]
+\titlespacing*{\section}{0pt}{5pt}{2.5pt}
+\titleformat{\subsection}{\normalfont\fontsize{8.5}{10}\selectfont\bfseries}{\thesubsection}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{3.5pt}{1.5pt}
+
+% Stile listings: numeri di riga disattivi di default (attivati solo su \algo e \snippet)
+\definecolor{commentgray}{gray}{0.45}
+\lstset{
+  basicstyle=\trdcode,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\color{commentgray},
+  stringstyle=\color{red!60!black},
+  tabsize=2,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  numbers=none,
+  numberstyle=\ttfamily\fontsize{5.8}{7}\selectfont\color{gray!70},
+  numbersep=4pt,
+  aboveskip=2pt,
+  belowskip=3pt,
+  frame=none,
+  literate=
+    {à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
+    {À}{{\`A}}1 {È}{{\`E}}1 {É}{{\'E}}1 {Ì}{{\`I}}1 {Ò}{{\`O}}1 {Ù}{{\`U}}1
+}
+
+% Blocco testo (tabelle, note)
+\newcommand{\topicbox}[3]{%
+  \par\vspace{3.5pt}\noindent
+  \fboxsep=2.5pt
+  \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\hfill{\fontsize{7.2}{8}\selectfont\texttt{#3}}%
+  }}\par\nobreak\vspace{2pt}\nobreak
+}
+
+% File .txt esterno (es. troubleshoot.txt) - SENZA numeri di riga automatici
+\newcommand{\txtfile}[3]{%
+  \par\vspace{3.5pt}\noindent
+  \fboxsep=2.5pt
+  \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\hfill{\fontsize{7.2}{8}\selectfont\textit{\trdcountlines{#3}}}%
+  }}\par\nobreak\vspace{1.5pt}\nobreak
+  \lstinputlisting[
+    language={},
+    basicstyle=\trdtext,
+    numbers=none,
+    xleftmargin=0pt,
+    columns=fullflexible,
+    keepspaces=true,
+    breaklines=true,
+    breakindent=8pt,
+    aboveskip=1pt,
+    belowskip=2pt
+  ]{#3}%
+}
+
+% Snippet generico (template.cpp, stress.sh, cheatsheet) - CON numeri di riga, SENZA hash
+\newcommand{\snippet}[5]{%
+  \par\vspace{3.5pt}\noindent
+  \fboxsep=2.5pt
+  \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\hfill{\fontsize{7.2}{8}\selectfont\textit{\trdcountlines{#5}}}%
+  }}\par\nobreak\vspace{1.5pt}\nobreak
+  {\trdtext\noindent #4\par}\nobreak
+  \lstinputlisting[language=#3,numbers=left,xleftmargin=10pt]{#5}%
+}
+
+% Blocco testo aggiornato (tabelle, playbook)
+% Uso: \topicbox{Nome breve header}{Titolo completo}{Tag a destra}
+\renewcommand{\topicbox}[3]{%
+  \par\vspace{4pt}\noindent
+  \fboxsep=2.5pt
+  \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\hfill{\fontsize{7.2}{8}\selectfont\texttt{#3}}%
+  }}\par\nobreak\vspace{2pt}\nobreak
+}
+
+% Box Blocco 0 + codice C++ (2 righe in barra grigia)
+% Uso: \algo[NomeBreveHeader]{Titolo}{Complessita}{Nota/Indici}{Uso}{Modifiche}{Trappole}{file.cpp}
+\newcommand{\algo}[8][]{%
+  \def\trd@short{#1}%
+  \ifx\trd@short\@empty\def\trd@short{#2}\fi
+  \par\vspace{4pt}\noindent
+  \fboxsep=2.5pt
+  \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    {\fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{\trd@short}\hfill
+     \fontsize{7.2}{8}\selectfont\trdgetHash{#8}\textit{\trdcountlines{#8}}}\par
+    \vspace{0.5pt}%
+    {\fontsize{7.1}{8}\selectfont\color{black!75}%
+     Complessità: \ensuremath{#3}%
+     \if\relax\detokenize{#4}\relax\else\ \textbar\ \textit{#4}\fi}%
+  }}\par\nobreak\vspace{2pt}\nobreak
+  {\trdtext
+    \noindent\textbf{Uso:} #5\par
+    \if\relax\detokenize{#6}\relax\else\noindent\textbf{Modifiche:} #6\par\fi
+    \if\relax\detokenize{#7}\relax\else\noindent\textbf{Trappole:} #7\par\fi
+  }\nobreak\vspace{1.5pt}\nobreak
+  \lstinputlisting[language=C++,numbers=left,xleftmargin=10pt]{#8}%
+}

@@ -1,0 +1,96 @@
+\section{Contest Setup \& Troubleshooting}
+
+\txtfile{Troubleshooting}{troubleshoot.txt}{code/contest/troubleshoot.txt}
+
+\topicbox{Vincoli}{Vincoli $\to$ Complessità $\to$ Tecniche}{$\approx 10^8$ op/s}
+{\trdtext
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Vincolo} & \textbf{Target} & \textbf{Tecniche tipiche} \\
+\midrule
+$N \le 11$ & $O(N!)$ & Permutazioni, backtracking \\
+$N \le 20$ & $O(2^N \cdot N)$ & Bitmask DP, SOS DP ($O(N 2^N)$) \\
+$N \le 40$ & $O(2^{N/2})$ & Meet-in-the-middle \\
+$N \le 100$ & $O(N^4)$ & DP 3D/4D, flow densi \\
+$N \le 500$ & $O(N^3)$ & Floyd-Warshall, Interval DP, Gauss, Flow \\
+$N \le 5000$ & $O(N^2)$ & DP 2D, Tree Knapsack, coppie \\
+$N \le 10^5$ & $O(N\sqrt{N})$ & Mo's, Sqrt decomp, block trick \\
+$N \le 2\cdot 10^5$ & $O(N\log^2 N)$ & HLD, SegTree+BS, Fenwick 2D \\
+$N \le 10^6$ & $O(N\log N)$ & Sort, Greedy, SegTree, Dijkstra, FFT \\
+$N \le 10^7$ & $O(N)$ & Crivello, Two Pointers, KMP/Z \\
+$N \le 10^{18}$ & $O(\log N)$ & Binary Search, Matrici, Binpow, NT \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\topicbox{Bit Hacks}{Bitwise \& Bit Hacks (usa \texttt{1LL} per 64-bit!)}{C++20}
+{\trdtext
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Espressione} & \textbf{Significato / Nota} \\
+\midrule
+\texttt{(x >> i) \& 1LL} & Controlla se il bit $i$ è acceso \\
+\texttt{x | (1LL << i)} & Accendi bit $i$ (spegnere: \texttt{x \& \textasciitilde(1LL << i)}) \\
+\texttt{x \textasciicircum\ (1LL << i)} & Inverti (toggle) il bit $i$ \\
+\texttt{x \& -x} & Isola il bit acceso più basso (LSB) \\
+\texttt{x \& (x - 1)} & Spegni il LSB (\texttt{== 0} con \texttt{x>0} $\iff$ potenza di 2) \\
+\texttt{(1LL << k) - 1} & Maschera con i primi $k$ bit a 1 ($k \le 62$) \\
+\texttt{\_\_builtin\_popcountll(x)} & Numero di bit a 1 (senza \texttt{ll} per \texttt{int}) \\
+\texttt{\_\_builtin\_ctzll(x)} & Zeri finali = indice del LSB (\textbf{UB se \texttt{x==0}!}) \\
+\texttt{\_\_builtin\_clzll(x)} & Zeri iniziali: MSB = \texttt{63 - clzll(x)} (\textbf{UB se \texttt{x==0}!}) \\
+\texttt{\_\_lg(x)} & $\lfloor \log_2 x \rfloor$ veloce (valido per \texttt{x > 0}) \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+
+\textbf{Iterare tutte le sottomaschere di \texttt{m}} (totale su tutti gli $m$: $O(3^N)$):
+\begin{lstlisting}[language=C++]
+for (int s = m; s > 0; s = (s - 1) & m) { /* usa s */ }
+// (aggiungi il caso s = 0 fuori dal ciclo se serve)
+\end{lstlisting}
+\textbf{Prossima maschera con lo stesso numero di bit a 1} (Gosper's hack):
+\begin{lstlisting}[language=C++]
+int c = x & -x, r = x + c;
+int next_x = (((r ^ x) >> 2) / c) | r;
+\end{lstlisting}
+\textbf{Trappole bit:} precedenza bassa di \texttt{\&}, \texttt{|}, \texttt{\textasciicircum} rispetto a \texttt{==}, \texttt{<} (metti sempre parentesi: \texttt{(x \& 1) == 0}); mai fare shift $\ge$ larghezza del tipo (\texttt{1 << 31} è UB su \texttt{int}, usa \texttt{1LL << i}).
+}
+
+\topicbox{Comandi}{Comandi Terminale \& Compilazione}{Bash / g++}
+{\trdtext
+\textbf{Debug (locale):}
+\begin{lstlisting}[language=bash]
+g++ -std=c++20 -O2 -Wall -Wextra -Wshadow \
+  -fsanitize=address,undefined -D_GLIBCXX_DEBUG sol.cpp -o sol
+\end{lstlisting}
+\textbf{Release (tempi reali su max case):}
+\begin{lstlisting}[language=bash]
+g++ -std=c++20 -O2 -Wall -Wextra sol.cpp -o sol
+time ./sol < max_in.txt > /dev/null
+\end{lstlisting}
+\textbf{Alias rapidi in \texttt{.bashrc}:}
+\begin{lstlisting}[language=bash]
+alias cdeb='g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -fsanitize=address,undefined -D_GLIBCXX_DEBUG'
+alias crel='g++ -std=c++20 -O2 -Wall -Wextra'
+\end{lstlisting}
+\textbf{Stack illimitato in locale:} \texttt{ulimit -s unlimited}
+}
+
+\textbf{Verifica hash blocco copiato (es. righe 10..40 di \texttt{sol.cpp}):}
+\begin{lstlisting}[language=bash]
+sed -n '10,40p' sol.cpp | cpp -dD -P -fpreprocessed | tr -d '[:space:]' | md5sum | cut -c-6
+\end{lstlisting}
+
+\snippet{template.cpp}{template.cpp}{C++}
+  {Template base da copiare a inizio gara (scommenta \texttt{cin >> t;} per multi-testcase).}
+  {code/contest/template.cpp}
+
+\snippet{stress.sh}{stress.sh}{bash}
+  {Stress-testing: confronta \texttt{sol.cpp} e \texttt{brute.cpp} su test da \texttt{gen.cpp} (seed in \texttt{argv[1]}).}
+  {code/contest/stress.sh}
+
+\snippet{C++ Utils}{Prontuario C++ (Compression, Comparatori, RNG, I/O)}{C++}
+  {Coordinate compression, comparatori custom, \texttt{mt19937\_64}, \texttt{bitset}, range count, \texttt{stringstream}.}
+  {code/contest/cpp_cheatsheet.cpp}

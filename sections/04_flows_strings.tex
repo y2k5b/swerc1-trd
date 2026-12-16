@@ -1,0 +1,49 @@
+\section{Flussi e Stringhe}
+
+\algo[Dinic]{Dinic (Max Flow / Min Cut)}{O(V^2 E)}{0-based}
+  {Max Flow generico ($O(E\sqrt{V})$ su reti unitarie/bipartite), Min-Cut, Matching, Project Selection.}
+  {Vedi il \textbf{Playbook Modellazione Flussi} subito sotto per costruire la rete e leggere il risultato senza errori.}
+  {Per archi non orientati passa \texttt{rcap = cap}; usa \texttt{INF\_FLOW} che non faccia overflow sommando più archi; il flusso effettivo passato su un arco è \texttt{cap\_iniziale - e.cap}.}
+  {code/flows_strings/dinic.cpp}
+
+\topicbox{Flow Playbook}{Playbook Modellazione Flussi (con Dinic)}{Riduzioni}
+{\trdtext
+\begin{itemize}
+  \item \textbf{Bipartite Matching ($L$ a sinistra, $R$ a destra):} crea sorgente $S$ e pozzo $T$; archi $S \to l$ (cap 1), $l \to r$ (cap 1), $r \to T$ (cap 1). \textbf{Leggere il matching:} per ogni $l \in L$, l'arco $l \to r$ è nel matching se \texttt{e.cap == 0}.
+  \item \textbf{Min-Cut (partizione $(A, B)$ con $S \in A, T \in B$):} dopo \texttt{max\_flow(S, T)}, i nodi sul lato $S$ sono quelli con \texttt{dinic.left\_of\_min\_cut(u) == true}. Gli archi tagliati sono quelli originali $u \to v$ con \texttt{left(u) \&\& !left(v)}.
+  \item \textbf{Project Selection (Closure Problem):} hai progetti con profitto $w_i > 0$ o costo $w_i < 0$, e vincoli ``se scegli $u$ devi scegliere $v$'': se $w_i > 0$ aggiungi arco $S \to i$ (cap $w_i$); se $w_i < 0$ aggiungi arco $i \to T$ (cap $-w_i$); per ogni dipendenza ``$u$ richiede $v$'' aggiungi arco $u \to v$ (cap $\infty$). \textbf{Profitto massimo} $= \sum_{w_i > 0} w_i - \text{max\_flow}(S, T)$. I progetti scelti sono quelli con \texttt{left\_of\_min\_cut(i) == true}.
+  \item \textbf{Vertex Splitting (capacità $c(u)$ sui nodi, o vertex-disjoint paths):} sdoppia ogni nodo $u$ in $u_{\text{in}} = 2u$ e $u_{\text{out}} = 2u + 1$; aggiungi arco $u_{\text{in}} \to u_{\text{out}}$ (cap $c(u)$, oppure $1$ per cammini disgiunti sui vertici). Ogni arco originale $u \to v$ diventa $u_{\text{out}} \to v_{\text{in}}$ (cap $\infty$).
+  \item \textbf{Edge-disjoint paths tra $S$ e $T$:} metti capacità $1$ su ogni arco; il max flow è il numero massimo di cammini.
+  \item \textbf{Lower Bounds (flusso in $[l_e, r_e]$ su ogni arco $u \to v$):} aggiungi arco $u \to v$ con cap $r_e - l_e$ e aggiorna bilanci \texttt{bal[v] += l\_e; bal[u] -= l\_e;}; crea super-sorgente $S'$ e super-pozzo $T'$ collegando $S' \to i$ (cap \texttt{bal[i]}) per \texttt{bal[i] > 0} e $i \to T'$ (cap \texttt{-bal[i]}) per \texttt{bal[i] < 0}; aggiungi arco $T \to S$ (cap $\infty$). Esiste un flusso valido $\iff$ \texttt{max\_flow(S', T') == sum(bal[i] > 0)}.
+\end{itemize}
+}
+
+\algo[RollingHash]{Double Rolling Hash}{O(N) / O(1)}{0-based}
+  {Confronto sottostringhe in $O(1)$ con probabilità di collisione trascurabile (doppio modulo).}
+  {Vedi sotto gli esempi pronti per \textbf{Palindromi}, \textbf{LCP} e \textbf{Concatenazione}.}
+  {\texttt{get(l, r)} richiede \texttt{0 <= l <= r < n}; per usare un hash come chiave in \texttt{unordered\_map}, impacchetta i due valori in \texttt{uint64\_t key = ((uint64\_t)x1 << 32) | x2;}.}
+  {code/flows_strings/rolling_hash.cpp}
+
+{\trdtext
+\textbf{Pattern pronti con DoubleHash:}
+\begin{itemize}
+  \item \textbf{Test palindromo su \texttt{s[l..r]} in $O(1)$:} costruisci \texttt{rev = s; reverse(rev.begin(), rev.end());} e \texttt{DoubleHash hr(rev);}. È palindroma $\iff$ \texttt{h.get(l, r) == hr.get(n - 1 - r, n - 1 - l)}.
+  \item \textbf{LCP di due suffissi \texttt{s[i..]} e \texttt{s[j..]} in $O(\log N)$:} binary search sulla lunghezza \texttt{m} in \texttt{[0, n - max(i, j)]} controllando \texttt{h.get(i, i + m - 1) == h.get(j, j + m - 1)}. (Utile per confrontare due sottostringhe lessicograficamente guardando il primo carattere dopo l'LCP.)
+  \item \textbf{Concatenazione di due hash $A + B$:} $H(A+B) = (H(A)\cdot p_1[|B|] + H(B)) \bmod M_1$ (idem per $M_2$).
+\end{itemize}
+}
+
+\algo[KMP / Z]{KMP \& Z-function}{O(N)}{0-based}
+  {Pattern matching lineare, periodo minimo di una stringa, bordi (prefissi = suffissi), LCP con il prefisso.}
+  {Vedi sotto gli esempi concreti di chiamata per \textbf{Matching}, \textbf{Periodo} e \textbf{Bordi}.}
+  {Il carattere separatore \texttt{'\#'} non deve mai apparire in \texttt{pat} o \texttt{txt}; \texttt{z[0] = 0} per convenzione (non $n$).}
+  {code/flows_strings/kmp_z.cpp}
+
+{\trdtext
+\textbf{Usi diretti di KMP (\texttt{pi}) e Z-function (\texttt{z}):}
+\begin{itemize}
+  \item \textbf{Tutte le occorrenze di \texttt{pat} in \texttt{txt}:} costruisci \texttt{string t = pat + '\#' + txt; auto z = z\_function(t);}. C'è un match che inizia a indice \texttt{i} di \texttt{txt} $\iff$ \texttt{z[pat.size() + 1 + i] == (int)pat.size()}.
+  \item \textbf{Periodo minimo di \texttt{s}:} \texttt{int p = n - pi[n - 1];}. Se \texttt{n \% p == 0}, allora \texttt{s} è ripetizione esatta di \texttt{s[0..p-1]}; altrimenti il periodo minimo è \texttt{n}.
+  \item \textbf{Tutti i bordi di \texttt{s}} (prefissi propri che sono anche suffissi): \texttt{for (int k = pi[n-1]; k > 0; k = pi[k-1]) /* k e' un bordo */;}
+\end{itemize}
+}

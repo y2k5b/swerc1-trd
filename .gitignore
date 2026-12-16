@@ -1,0 +1,19 @@
+# LaTeX e cache di build
+*.aux
+*.log
+*.toc
+*.out
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+main.pdf
+hashes.tex
+.build_cache/
+
+# Binari compilati / file temporanei locali
+*.o
+*.out
+*.exe
+in.txt
+out_*.txt
+.DS_Store

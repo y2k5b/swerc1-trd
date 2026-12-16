@@ -1,0 +1,41 @@
+PRE-SUBMIT (sempre):
+1. Testa casi minimi (N=0, 1, 2, sconnesso, tutti uguali).
+2. TL stretto? Genera un max case (10^5, 10^9, 10^18) e misura.
+3. Controlla memoria, overflow (int vs long long) e reset globali.
+4. Verifica formato output (spazi/newline) e nome file inviato.
+
+WRONG ANSWER (WA):
+1. Stampa il codice e libera il PC (stampa anche output di debug).
+2. Pulisci tutte le strutture dati tra testcase?
+3. Gestisci l'intero range di input (inclusi negativi / 0 / max)?
+4. Rileggi tutto il testo: vincoli e parole chiave
+   (strictly, distinct, connected, modulo, 0/1-based).
+5. Controlla: corner case, variabili non inizializzate, overflow,
+   scambio N/M o i/j, off-by-one, precisione double.
+6. Sei sicuro dell'algoritmo e di come funzionano le STL usate?
+7. Metti assert sui casi critici e simula a mano su un caso piccolo.
+8. Scrivi brute-force + stress-test (stress.sh) su casi random.
+9. Spiega l'algoritmo a un compagno e fagli leggere la stampa.
+10. Rileggi formato output e questa lista da capo.
+11. Pausa di 2 minuti; se resti bloccato, riscrivi da zero o
+    passa l'implementazione a un compagno.
+
+RUNTIME ERROR (RTE):
+1. Testa i corner case in locale con sanitizers (cdeb).
+2. Out-of-bounds su vector/array o variabili non inizializzate?
+3. Divisione per zero o modulo zero? Assert che fallisce?
+4. Ricorsione infinita o stack overflow (DFS su catena da 10^5)?
+5. Iteratori/puntatori invalidati (push_back/erase in un loop)?
+6. Memoria esaurita (array globali o locali troppo grandi)?
+
+TIME LIMIT EXCEEDED (TLE):
+1. Possibili loop infiniti (while/binary search bloccati)?
+2. Controlla complessita reale (casi degeneri) con un compagno.
+3. Copie accidentali di vector/string per valore invece di &?
+4. Stai usando endl invece di '\n'? I/O veloce attivato?
+5. unordered_map hackerata? Passa a map o array/compressione.
+6. Evita allocazioni inutili dentro loop caldi (vector/map).
+
+MEMORY LIMIT EXCEEDED (MLE):
+1. Stima RAM: int[10^6] ~ 4 MB, long long[10^6] ~ 8 MB.
+2. Svuoti le strutture tra testcase? Evita vector annidati enormi.

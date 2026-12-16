@@ -1,0 +1,24 @@
+\documentclass[8pt,a4paper,landscape]{extarticle}
+\usepackage{trd}
+
+% MODIFICA QUI con i dati reali del team
+\trdheader{Università di Trento}{lupastri}
+
+\begin{document}
+\begin{multicols*}{3}
+
+% Indice compatto (solo sezioni principali, stile KACTL)
+\setcounter{tocdepth}{1}
+{\scriptsize \tableofcontents}
+\vspace{2pt}\hrule\vspace{2pt}
+
+\input{sections/01_contest_debug}
+\input{sections/02_data_structures}
+\input{sections/03_graphs_trees}
+\input{sections/04_flows_strings}
+\input{sections/05_math_geometry}
+\input{sections/06_dp_games_greedy}
+\input{sections/07_personal_notes}
+
+\end{multicols*}
+\end{document}
