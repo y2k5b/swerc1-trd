@@ -76,6 +76,12 @@ void apply_add(int u, int l, int r, ll x) {
 {}
 {code/ds/prefix_sum.cpp}
 
+{\trdtext
+  \textbf{Difference Array 1D (range add offline in $O(1)$):}\par
+  \noindent\textbf{Uso:} applicare molti update \texttt{[l, r] += v} senza query intermedie e ricostruire l'array finale in $O(N)$ (per query online usa il Fenwick).\par
+  \noindent Alloca \texttt{vector<ll> d(n + 1, 0);}; per ogni update \texttt{[l, r] += v} fai \texttt{d[l] += v; d[r + 1] -= v;}; infine effettua la prefix sum su \texttt{d} (e sommalo ad \texttt{a} se ha valori iniziali).
+}
+
 \algo[MonotonicStack]{Monotonic Stack}{O(N)}{0-based}
 {Primo elemento strettamente maggiore a destra (\texttt{n} se assente, usabile come padre dell'albero radicato in \texttt{n}) e a sinistra (\texttt{-1} se assente).}
 {Inverti \texttt{<} in \texttt{>} (e \texttt{<=} in \texttt{>=}) per next/prev smaller.}
