@@ -1,89 +1,48 @@
 \section{Strutture Dati}
 
+\algo[Prefix/Diff]{Prefix Sum 2D \& Difference Array (1D/2D)}{O(RC) / O(1)}{0-based}
+  {Somme su rettangoli statici in $O(1)$ e range/rect add offline in $O(1)$ con ricostruzione lineare.}
+  {\texttt{Prefix2D p(a); p.query(r1,c1,r2,c2);} (estremi inclusi). \texttt{Diff1D d(n); d.add(l,r,v); auto a = d.build();}.}
+  {code/ds/prefix_diff.cpp}
+
+\algo[Mono/Window]{Monotonic Stack, Sliding Min \& Two Pointers}{O(N)}{0-based}
+  {Elemento precedente/successivo minore (o maggiore cambiando \texttt{>=} in \texttt{<=}), rettangolo max in istogramma, minimo su finestra fissa $k$, finestra variabile.}
+  {\texttt{auto mn = sliding\_min(a, k);} (cambia \texttt{>=} in \texttt{<=} per massimo). \texttt{longest\_sum\_le} richiede \texttt{a[i] >= 0}.}
+  {code/ds/monotonic_sliding.cpp}
+
 \algo[DSU]{DSU (Union-Find)}{O(\alpha(N))}{0-based}
-{Componenti connesse dinamiche, Kruskal (MST), query offline di connettività.}
-{Usa \texttt{dsu.size(x)} per la dimensione della componente e \texttt{if (dsu.unite(u, v)) comp--;} per contare le componenti. Vedi sotto per \textbf{Rollback} e \textbf{Parità sugli archi}.}
-{Ricrea la struct tra testcase; indici strettamente in \texttt{0..n-1}.}
-{code/ds/dsu.cpp}
+  {Componenti connesse dinamiche, Kruskal (MST), query offline di connettività (cancella archi scorrendo al contrario).}
+  {\texttt{DSU dsu(n); if (dsu.unite(u, v)) comp--;} \texttt{dsu.size(x)}. Ricrea tra testcase; indici in \texttt{0..n-1}.}
+  {code/ds/dsu.cpp}
 
 {\trdtext
-  \textbf{Varianti DSU pronte all'uso:}
-  \begin{itemize}
-    \item \textbf{Query offline con cancellazioni di archi:} leggi tutte le query, aggiungi prima gli archi mai cancellati, poi scorri le query \textbf{al contrario} trasformando ogni cancellazione in \texttt{dsu.unite(u, v)}.
-    \item \textbf{DSU con Rollback} ($O(\log N)$ per operazione): togli la path compression da \texttt{find} (\texttt{while (parent[x] != x) x = parent[x]; return x;}), salva in \texttt{vector<pii> st} la coppia \texttt{\{b, sz[a]\}} quando fai \texttt{parent[b] = a}, e per tornare indietro:
-  \end{itemize}
+\textbf{DSU con Rollback} ($O(\log N)$): togli la path compression in \texttt{find} (\texttt{while (parent[x] != x) x = parent[x]; return x;}), salva \texttt{st.push\_back(\{b, sz[a]\})} in \texttt{unite}, e ripristina con:
 \begin{lstlisting}[language=C++]
 void rollback(int snap) { // snap = (int)st.size()
   while ((int)st.size() > snap) {
     auto [b, old_sz_a] = st.back(); st.pop_back();
-    int a = parent[b];
-    parent[b] = b; sz[a] = old_sz_a;
+    int a = parent[b]; parent[b] = b; sz[a] = old_sz_a;
   }
 }
 \end{lstlisting}
 }
 
 \algo[Fenwick]{Fenwick Tree (BIT)}{O(\log N)}{0-based}
-{Point update + range sum veloce, conteggio inversioni, $k$-esimo elemento (con \texttt{lower\_bound}).}
-{Vedi sotto per i 3 pattern d'uso (range sum, range update + point query, $k$-esimo elemento).}
-{Internamente è 1-based ma l'API è 0-based (\texttt{0..n-1}); \texttt{lower\_bound} richiede tutti i valori $\ge 0$; usa \texttt{ll} contro overflow.}
-{code/ds/fenwick.cpp}
+  {Point update + range sum, range add + point query (diff array nel BIT), inversioni, $k$-esimo elemento.}
+  {\texttt{Fenwick bit(n); bit.add(i, v); bit.range\_sum(l, r);} \texttt{bit.lower\_bound(k)} richiede valori $\ge 0$. Inversioni: comprimi \texttt{a} in \texttt{0..m-1}, poi \texttt{inv += bit.range\_sum(a[i]+1, m-1); bit.add(a[i], 1);}.}
+  {code/ds/fenwick.cpp}
 
-{\trdtext
-  \textbf{3 pattern pronti su Fenwick:}
-  \begin{itemize}
-    \item \textbf{Range update $[l, r]$ (+v) + Point query $i$:} tieni il difference array nel BIT: fai \texttt{bit.add(l, +v);} e \texttt{if (r + 1 < n) bit.add(r + 1, -v);}. Il valore attuale di $a[i]$ è \texttt{bit.sum(i)}.
-    \item \textbf{Conteggio inversioni ($i < j$ con $a[i] > a[j]$):} comprimi \texttt{a} in \texttt{0..m-1}, scorri da sinistra a destra: \texttt{inv += bit.range\_sum(a[i] + 1, m - 1); bit.add(a[i], 1);}.
-    \item \textbf{$k$-esimo elemento più piccolo (1-based):} tieni le frequenze nel BIT (\texttt{add(val, +1)} / \texttt{-1}); il $k$-esimo è \texttt{bit.lower\_bound(k)}.
-  \end{itemize}
-}
+\algo[SegTree]{Segment Tree + Lazy (Range Add + Sum)}{O(\log N)}{0-based}
+  {Range add e range query su intervalli chiusi \texttt{[ql, qr]}.}
+  {\texttt{SegTree st(a); st.update(l, r, +v); ll s = st.query(l, r).sum;}. \textbf{Range Min:} \texttt{const ll INF = 4e18; struct Node \{ ll mn = INF; \};}, \texttt{merge}: \texttt{min(a.mn, b.mn)}, \texttt{apply}: \texttt{tr[u].mn += val; lz[u] += val;} (senza \texttt{r-l+1}!), neutro in \texttt{query}: \texttt{Node\{INF\}}.}
+  {code/ds/segtree_lazy.cpp}
 
-\algo[SegTree]{Segment Tree + Lazy}{O(\log N)}{0-based}
-{Range update e range query generici su intervalli chiusi \texttt{[ql, qr]}.}
-{Per cambiare operazione modifica solo \texttt{Node}, \texttt{merge}, \texttt{apply} e il valore neutro in \texttt{query}. Vedi sotto gli esempi esatti per \textbf{Min/Max} e \textbf{Set + Add}.}
-{Elemento neutro sbagliato in \texttt{query}; dimenticare \texttt{push} prima di scendere nei figli; per min/max NON moltiplicare \texttt{val} per \texttt{(r - l + 1)} in \texttt{apply}; memoria $4N$.}
-{code/ds/segtree_lazy.cpp}
-
-{\trdtext
-  \textbf{Come adattare il Segment Tree senza errori:}
-  \begin{itemize}
-    \item \textbf{Range Add + Range Min:} \texttt{Node \{ ll mn = 4e18; \}}, \texttt{merge}: \texttt{min(a.mn, b.mn)}, \texttt{apply}: \texttt{tr[u].mn += val; lz[u] += val;} (senza moltiplicare per la lunghezza!), neutro in \texttt{query}: \texttt{Node\{4e18\}}.
-    \item \textbf{Range Set + Range Add insieme:} per ogni nodo tieni \texttt{bool has\_set = false; ll set\_v = 0, add\_v = 0;}:
-  \end{itemize}
-\begin{lstlisting}[language=C++]
-void apply_set(int u, int l, int r, ll x) {
-  tr[u].sum = x * (r - l + 1);
-  has_set[u] = true; set_v[u] = x; add_v[u] = 0;
-}
-void apply_add(int u, int l, int r, ll x) {
-  tr[u].sum += x * (r - l + 1);
-  if (has_set[u]) set_v[u] += x; else add_v[u] += x;
-}
-// In push(u,l,r): prima se (has_set[u]) applica set ai figli
-// e azzera has_set[u]; poi se (add_v[u]!=0) applica add.
-\end{lstlisting}
-}
+\algo[SegSetAdd]{Segment Tree (Range Set + Range Add + Sum)}{O(\log N)}{0-based}
+  {Quando servono sia assegnamento su intervallo (\texttt{a[l..r] = x}) sia somma (\texttt{a[l..r] += x}) con range sum.}
+  {\texttt{SegTreeSetAdd st(a); st.range\_set(l, r, x); st.range\_add(l, r, d); ll s = st.range\_sum(l, r);}.}
+  {code/ds/segtree_set_add.cpp}
 
 \algo[SparseTable]{Sparse Table}{O(N\log N) / O(1)}{0-based}
-{Range query statiche (nessun update) in $O(1)$ per operazioni idempotenti (\texttt{min}, \texttt{max}, \texttt{gcd}, \texttt{\&}, \texttt{|}).}
-{Cambia solo \texttt{op(a, b)} (es. \texttt{max(a, b)} o \texttt{std::gcd(a, b)}). Uso: \texttt{SparseTable<ll> st(a); ll x = st.query(l, r);}. Non valida per somme.}
-{\texttt{query(l, r)} richiede \texttt{0 <= l <= r < n} (altrimenti \texttt{\_\_builtin\_clz(0)} è UB).}
-{code/ds/sparse_table.cpp}
-
-\algo[PrefixSum]{Prefix Sum 1D \& 2D}{O(N) / O(1)}{0-based, [l, r]}
-{Somme statiche su intervalli \texttt{[l, r]} e sottorettangoli \texttt{[r1..r2][c1..c2]} inclusivi.}
-{}
-{}
-{code/ds/prefix_sum.cpp}
-
-{\trdtext
-  \textbf{Difference Array 1D (range add offline in $O(1)$):}\par
-  \noindent\textbf{Uso:} applicare molti update \texttt{[l, r] += v} senza query intermedie e ricostruire l'array finale in $O(N)$ (per query online usa il Fenwick).\par
-  \noindent Alloca \texttt{vector<ll> d(n + 1, 0);}; per ogni update \texttt{[l, r] += v} fai \texttt{d[l] += v; d[r + 1] -= v;}; infine effettua la prefix sum su \texttt{d} (e sommalo ad \texttt{a} se ha valori iniziali).
-}
-
-\algo[MonotonicStack]{Monotonic Stack}{O(N)}{0-based}
-{Primo elemento strettamente maggiore a destra (\texttt{n} se assente, usabile come padre dell'albero radicato in \texttt{n}) e a sinistra (\texttt{-1} se assente).}
-{Inverti \texttt{<} in \texttt{>} (e \texttt{<=} in \texttt{>=}) per next/prev smaller.}
-{}
-{code/ds/monotonic_stack.cpp}
+  {Range query statiche in $O(1)$ per operazioni idempotenti (\texttt{min}, \texttt{max}, \texttt{gcd}, \texttt{\&}, \texttt{|}). Non valida per somme.}
+  {\texttt{SparseTable<ll> st(a); ll x = st.query(l, r);}. Richiede \texttt{0 <= l <= r < n} (\texttt{clz(0)} UB).}
+  {code/ds/sparse_table.cpp}
