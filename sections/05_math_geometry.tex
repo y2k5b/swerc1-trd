@@ -1,55 +1,37 @@
 \section{Matematica, Teoria dei Numeri e Geometria 2D}
 
 \algo[Binpow/CRT]{Binpow, ExtGCD, ModInv/Div \& CRT}{O(\log N)}{64-bit}
-  {Esponenziazione modulare, inverso e divisione modulare (anche con $m$ non primo), equazioni diofantee $ax+by=g$, Teorema Cinese del Resto (anche con moduli non coprimi).}
-  {Usa \texttt{binpow} per potenze con esponenti fino a $10^{18}$ e \texttt{crt} per fondere congruenze una alla volta. Vedi sotto esempi concreti di CRT e equazioni diofantee.}
-  {In C++ \texttt{a \% m} può essere negativo $\to$ normalizza sempre con \texttt{((a \% m) + m) \% m}; in CRT verifica che l'\texttt{lcm} finale stia in \texttt{ll} ($\le 9\cdot 10^{18}$).}
+  {Potenze modulari, inverso/divisione modulare (anche $m$ non primo), diofantee $ax+by=c$, CRT (anche moduli non coprimi).}
+  {\texttt{mod\_div(a, b, m)} (\texttt{-1} se $\gcd(b,m)\ne 1$). CRT: parti da \texttt{ll x = 0, mod = 1; tie(x, mod) = crt(x, mod, a, m);} (\texttt{x == -1} se impossibile). Diofantea $ax+by=c$: \texttt{g = ext\_gcd(a, b, x0, y0)}; esiste $\iff g \mid c$; soluzioni $(x_0\frac{c}{g} + k\frac{b}{g},\; y_0\frac{c}{g} - k\frac{a}{g})$. Normalizza negativi: \texttt{((a \% m) + m) \% m}.}
   {code/math_geo/mod_nt.cpp}
 
-{\trdtext
-\textbf{Perché e come usare CRT e Diofantee:}
-\begin{itemize}
-  \item \textbf{CRT con moduli non coprimi:} il CRT classico richiede moduli a due a due coprimi; qui la funzione usa \texttt{ext\_gcd(m1, m2)} per controllare che $a_2 - a_1$ sia multiplo di $g = \gcd(m_1, m_2)$ e calcola la soluzione unica modulo $\text{lcm}(m_1, m_2)$.
-  \item \textit{Esempio:} vuoi $x \equiv 2 \pmod 3$ e $x \equiv 3 \pmod 5$. Parti da \texttt{ll x = 0, mod = 1;} e chiami \texttt{tie(x, mod) = crt(x, mod, 2, 3);} poi \texttt{tie(x, mod) = crt(x, mod, 3, 5);}: ottieni \texttt{x = 8, mod = 15} ($8 \equiv 2 \pmod 3$ e $8 \equiv 3 \pmod 5$). Se in un passo \texttt{x == -1}, nessuna soluzione esiste.
-  \item \textbf{Equazioni diofantee $ax + by = c$:} \texttt{ext\_gcd(a, b, x0, y0)} restituisce $g = \gcd(a, b)$ e una coppia $(x_0, y_0)$ con $a x_0 + b y_0 = g$. Esistono soluzioni intere se e solo se $g \mid c$; moltiplicando per $c / g$ ottieni una soluzione particolare, e tutte le altre si generano spostando di $(+k\frac{b}{g}, -k\frac{a}{g})$ per $k \in \mathbb{Z}$ (così $a(\Delta x) + b(\Delta y) = k\frac{ab}{g} - k\frac{ba}{g} = 0$).
-\end{itemize}
-}
-
 \algo[ModInt]{ModInt (struct Mod)}{O(1) / O(\log M)}{mod primo}
-  {Aritmetica modulare pulita con \texttt{+, -, *, /, +=, pow, inv} senza dover normalizzare o ridurre a mano a ogni operazione.}
-  {Cambia l'alias in \texttt{Mod<998244353>} se il problema usa quel modulo. Per leggere da input: \texttt{ll raw; cin >> raw; Mint v = raw;}.}
-  {\texttt{inv()} e \texttt{/} assumono \texttt{MOD} primo e divisore $\ne 0$; se \texttt{MOD} $> 3\cdot 10^9$ fai il prodotto in \texttt{(\_\_int128\_t)v * o.v \% MOD} per evitare overflow.}
+  {Aritmetica modulare automatica (\texttt{+, -, *, /, +=, pow, inv}).}
+  {\texttt{using Mint = Mod<998244353>; Mint v = raw;}. \texttt{inv()} richiede \texttt{MOD} primo e divisore $\ne 0$; se \texttt{MOD} $> 3\cdot 10^9$ usa \texttt{(\_\_int128\_t)}.}
   {code/math_geo/mod_int.cpp}
 
 \algo[nCr]{Precalcolo Fattoriali \& nCr}{O(N) / O(1)}{mod primo}
-  {Coefficienti binomiali $\binom{n}{r}$ e disposizioni $P(n, r)$ modulo primo in $O(1)$ per query dopo il precalcolo.}
-  {Usa \texttt{Comb} quando $N \le 10^7$ e il modulo è primo. Se $N \le 10^9$ ma $r$ è piccolo ($\le 10^6$), calcola $\frac{\prod_{i=0}^{r-1}(n-i)}{r!}$ moltiplicando per l'inverso di $r!$. Se il modulo \textbf{non} è primo e $N \le 5000$, costruisci il triangolo di Pascal \texttt{c[i][j] = c[i-1][j-1] + c[i-1][j]}.}
-  {Richiede \texttt{mod} primo e \texttt{max\_n < mod} (altrimenti \texttt{fact[max\_n]} vale $0 \bmod p$ e non ha inverso); controlla sempre \texttt{0 <= r <= n <= max\_n}.}
+  {Binomiali $\binom{n}{r}$ e disposizioni $P(n, r)$ in $O(1)$ per query con $N \le 10^7$ e modulo primo.}
+  {\texttt{Comb C(N, MOD); ll x = C.nCr(n, r);}. Richiede \texttt{max\_n < mod}. Se $N \le 10^9$ e $r \le 10^6$: $\prod_{i=0}^{r-1}(n-i) \cdot (r!)^{-1}$. Se \texttt{mod} non primo ($N \le 5000$): Pascal \texttt{c[i][j] = c[i-1][j-1] + c[i-1][j]}.}
   {code/math_geo/comb.cpp}
 
 \algo[SieveSPF]{Crivello SPF \& Fattorizzazione}{O(N) / O(\log x)}{1..max\_n}
-  {Lista primi, fattorizzazione in $O(\log x)$ per tante query ($\le 10^7$), fattorizzazione singola fino a $\sim 10^{14}$ in $O(\sqrt{N})$.}
-  {Vedi sotto come ottenere tutti i divisori e $\phi(x)$ dai fattori primi restituiti da \texttt{factorize(x)}.}
-  {Per $x \le 1$, \texttt{factorize(x)} ritorna un vettore vuoto; \texttt{SieveSPF(1e7)} usa $\sim 40$ MB di RAM.}
+  {Primi, fattorizzazione in $O(\log x)$ ($\le 10^7$) e singola $O(\sqrt{N})$ ($\le 10^{14}$).}
+  {\texttt{SieveSPF sv(1e6); auto fac = sv.factorize(x);} (vuoto se $x \le 1$; \texttt{1e7} usa $\sim 40$ MB). Sotto: tutti i divisori e $\phi(x)$ da \texttt{fac}.}
   {code/math_geo/sieve_factor.cpp}
 
 {\trdtext
-\textbf{Da \texttt{factorize(x)} a tutti i divisori e a $\phi(x)$:}
-\begin{itemize}
-  \item \textbf{Perché funziona il ciclo sui divisori:} se un numero ha fattore primo $p$ con esponente $e$, ogni divisore esistente \texttt{d} può essere moltiplicato per $p^1, p^2, \dots, p^e$ generando divisori distinti; farlo per ogni fattore primo costruisce tutti i $d(x)$ divisori senza duplicati.
-  \item \textbf{Perché \texttt{phi = phi / p * (p - 1)}:} $\phi(x) = x \prod_{p \mid x} (1 - \frac{1}{p})$; dividere per $p$ prima di moltiplicare per $p - 1$ evita overflow intermedio ed è esatto perché $p \mid \phi$ in quel punto.
-\end{itemize}
+\textbf{Tutti i divisori e $\phi(x)$ da \texttt{fac = factorize(x)}:}
 \begin{lstlisting}[language=C++]
-// Dato fac = factorize(x) con coppie {primo p, esponente e}:
 vector<ll> divs = {1};
 ll phi = x;
 for (auto [p, e] : fac) {
   phi = phi / p * (p - 1);
-  int cur_sz = (int)divs.size();
+  int sz = (int)divs.size();
   ll pw = 1;
   for (int k = 1; k <= e; k++) {
     pw *= p;
-    for (int i = 0; i < cur_sz; i++) divs.push_back(divs[i] * pw);
+    for (int i = 0; i < sz; i++) divs.push_back(divs[i] * pw);
   }
 }
 \end{lstlisting}
@@ -57,19 +39,16 @@ for (auto [p, e] : fac) {
 
 \topicbox{Divisori \& NT}{Divisori, Funzioni Aritmetiche \& Trucchi NT}{Prontuario}
 {\trdtext
-\textbf{Formule dalla fattorizzazione $n = \prod p_i^{e_i}$:}
+\textbf{Da $n = \prod p_i^{e_i}$:}
 \begin{itemize}
-  \item \textbf{Numero di divisori $d(n) = \prod (e_i + 1)$:} ogni esponente $k_i \in \{0, 1, \dots, e_i\}$ si sceglie indipendentemente, dando $e_i + 1$ opzioni per primo.
-  \item \textbf{Somma dei divisori $\sigma(n) = \prod \frac{p_i^{e_i+1} - 1}{p_i - 1}$:} è il prodotto delle serie geometriche $1 + p_i + \dots + p_i^{e_i}$; cresce al più come $O(n \log\log n)$.
-  \item \textbf{Prodotto dei divisori:} ogni divisore $d$ ha un complemento $n/d$, quindi il prodotto delle coppie è $n^{d(n)/2}$; se $d(n)$ è dispari (cioè $n = m^2$ quadrato perfetto), il divisore centrale $m$ non ha un partner distinto e il prodotto vale $m^{d(n)}$.
-  \item \textbf{Totiente $\phi(n) = \#\{1 \le k \le n : \gcd(k,n)=1\} = n \prod (1 - 1/p_i)$:} conta quanti numeri in $1..n$ non sono multipli di alcun primo $p_i \mid n$ (principio di inclusione-esclusione sui fattori primi). Vale $\sum_{d \mid n} \phi(d) = n$ e, per $n > 1$, la somma dei coprimi con $n$ in $1..n$ è $\frac{n\phi(n)}{2}$ (perché $\gcd(k, n) = 1 \iff \gcd(n - k, n) = 1$).
+  \item $d(n) = \prod (e_i + 1)$; \quad $\sigma(n) = \prod \frac{p_i^{e_i+1} - 1}{p_i - 1}$; \quad prodotto divisori: $n^{d(n)/2}$ (se $n=m^2$: $m^{d(n)}$).
+  \item $\phi(n) = n \prod (1 - 1/p_i)$; \quad $\sum_{d \mid n} \phi(d) = n$; \quad somma coprimi in $1..n$ ($n>1$): $\frac{n\phi(n)}{2}$.
 \end{itemize}
 
-\vspace{2pt}\textbf{Bound pratici (per stimare i cicli sui divisori o fattori primi):}\par
-\setlength{\tabcolsep}{3pt}
+\vspace{2pt}\setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\linewidth}{@{}lrrX@{}}
 \toprule
-\textbf{Limite $N$} & $\max d(n)$ & $\max \omega(n)$ & \textbf{Riferimento} \\
+\textbf{$N$} & $\max d(n)$ & $\max \omega(n)$ & \textbf{Riferimento} \\
 \midrule
 $10^5$ & $128$ & $6$ & $12! \approx 4.8\cdot 10^8$ (max \texttt{int}) \\
 $10^6$ & $240$ & $7$ & $\pi(10^6) = 78\,498$ primi \\
@@ -79,85 +58,32 @@ $10^{18}$ & $103\,680$ & $15$ & $2^{60} \approx 1.15\cdot 10^{18}$ \\
 \bottomrule
 \end{tabularx}
 
-\vspace{2pt}\textbf{Trucchi NT ricorrenti:}
+\vspace{2pt}\textbf{Trucchi NT:}
 \begin{itemize}
-  \item \textbf{Serie Armonica ($O(N\log N)$):} iterare sui multipli di ogni $i \le N$ fa $\sum_{i=1}^N \lfloor N/i \rfloor \approx N \ln N$ passi totali.
-  \item \textbf{Floor Division Trick ($\lfloor N/i \rfloor$):} per $i \le \sqrt{N}$ ci sono al più $\sqrt{N}$ valori di $\lfloor N/i \rfloor$, e per $i > \sqrt{N}$ il quoziente è $< \sqrt{N}$, quindi in totale ci sono $\le 2\sqrt{N}$ valori distinti. Dato \texttt{l}, tutti gli indici con lo stesso quoziente \texttt{q = n / l} arrivano fino a \texttt{r = n / q}.
-  \item \textbf{Legendre:} l'esponente del primo $p$ in $n!$ è $v_p(n!) = \sum_{k \ge 1} \lfloor n/p^k \rfloor$ (conta i multipli di $p$, poi quelli di $p^2$ una seconda volta, ecc.). Gli zeri finali di $n!$ in base 10 sono $v_5(n!)$ (visto che ci sono sempre più fattori $2$ che $5$).
-  \item \textbf{Lucas ($p$ primo piccolo):} $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$ sulle cifre in base $p$; per $p=2$, $\binom{n}{k}$ è dispari $\iff$ \texttt{(n \& k) == k}.
-  \item \textbf{Esponenti enormi:} se $\gcd(a,m)=1$, $a^b \equiv a^{b \bmod \phi(m)} \pmod m$ (Eulero). Se $\gcd(a,m)$ non è $1$ e $b \ge \phi(m)$, vale $a^b \equiv a^{(b \bmod \phi(m)) + \phi(m)} \pmod m$.
-  \item \textbf{Primi pronti:} \texttt{1000000007}, \texttt{1000000009}, \texttt{998244353}.
+  \item \textbf{Armonica:} $\sum_{i=1}^N \lfloor N/i \rfloor = O(N \log N)$.
+  \item \textbf{Floor Division ($\le 2\sqrt{N}$ blocchi):} \texttt{for (ll l=1, r; l<=n; l=r+1) \{ ll q=n/l; r=n/q; /* usa q su [l,r] */ \}}.
+  \item \textbf{Legendre:} $v_p(n!) = \sum_{k \ge 1} \lfloor n/p^k \rfloor$ (zeri finali di $n!$: $v_5(n!)$).
+  \item \textbf{Lucas ($p$ primo):} $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$ in base $p$; per $p=2$: dispari $\iff$ \texttt{(n \& k) == k}.
+  \item \textbf{Eulero:} $a^b \equiv a^{b \bmod \phi(m)} \pmod m$ se $\gcd(a,m)=1$; se $b \ge \phi(m)$ (qualsiasi $a, m$): $a^b \equiv a^{(b \bmod \phi(m)) + \phi(m)} \pmod m$.
+  \item \textbf{Primi:} \texttt{1000000007}, \texttt{1000000009}, \texttt{998244353}.
 \end{itemize}
 }
 
 \algo[MatrixExp]{Matrix Exponentiation}{O(N^3 \log K)}{0-based}
-  {Ricorrenze lineari fino a $K \le 10^{18}$, numero di cammini di lunghezza esattamente $K$, transizioni DP lineari.}
-  {Scrivi il vettore stato $v_t$ e la matrice di transizione $M$ tale che $v_{t+1} = M \cdot v_t$, così $v_K = M^K \cdot v_0$. Vedi esempio sotto.}
-  {Cambia \texttt{MOD} se serve (\texttt{998244353}); con $N > 100$ il fattore $N^3 \log K$ può essere lento.}
+  {Ricorrenze lineari ($K \le 10^{18}$), numero di cammini di lunghezza esattamente $K$.}
+  {\texttt{Matrix M(3); M.m = \{\{a,b,1\},\{1,0,0\},\{0,0,1\}\}; auto P = M.pow(K);} per $f_n = a f_{n-1} + b f_{n-2} + c$ con $v_0 = [f_1, f_0, c]^T \implies f_K = (P v_0)[1]$. Cammini lunghezza $K$: $(A^K)[s][t]$.}
   {code/math_geo/matrix.cpp}
 
+\topicbox{Combinatoria}{Combinatoria, Möbius, EV \& Teoremi}{Prontuario}
 {\trdtext
-\textbf{Costruire la matrice per $f_n = a f_{n-1} + b f_{n-2} + c$ (dati $f_0, f_1$):}
 \begin{itemize}
-  \item \textbf{Perché includere \texttt{c} nello stato:} una costante \texttt{+c} non è omogenea, quindi mettila come componente fissa del vettore stato: sia $v_t = [f_{t+1},\; f_t,\; c]^T$. Allora $f_{t+2} = a f_{t+1} + b f_t + 1\cdot c$, $f_{t+1} = 1\cdot f_{t+1} + 0\cdot f_t + 0\cdot c$, e $c = 0 + 0 + 1\cdot c$.
-  \item Parti da $v_0 = [f_1,\; f_0,\; c]^T$ e calcola $M^K \cdot v_0$: la seconda componente $(M^K v_0)[1]$ è $f_K$ (per $K \ge 1$). Per contare i cammini di lunghezza $K$ da $s$ a $t$ su un grafo, metti $M[u][v] =$ numero di archi $u \to v$ e leggi $(M^K)[s][t]$.
-\end{itemize}
-\begin{lstlisting}[language=C++]
-// Matrice 3x3 per f_n = a*f_{n-1} + b*f_{n-2} + c:
-Matrix M(3);
-M.m = {{a, b, 1}, {1, 0, 0}, {0, 0, 1}};
-// v_0 = {f1, f0, c}; dopo pow(K), f_K e' sum_j (M^K).m[1][j] * v_0[j]
-\end{lstlisting}
-}
-
-\topicbox{Combinatoria}{Combinatoria, Möbius, EV \& Indicator Functions}{Playbook}
-{\trdtext
-\textbf{Conteggio e Stars \& Bars:}
-\begin{itemize}
-  \item \textbf{Permutazioni con ripetizioni:} su $n$ elementi con $k$ gruppi di taglie $n_1+\dots+n_k=n$, dividi $n!$ per $n_1!\cdots n_k!$ perché permutare elementi identici non crea configurazioni nuove.
-  \item \textbf{Stars \& Bars ($x_1 + \dots + x_k = n$, $x_i \ge 0$):} immagina $n$ stelle e $k-1$ separatori in fila; scegliere dove mettere i separatori tra $n + k - 1$ posizioni dà $\binom{n + k - 1}{k - 1}$. Se serve $x_i \ge 1$, metti già una stella in ciascuno dei $k$ gruppi e distribuisci le restanti $n - k$ stelle: $\binom{n - 1}{k - 1}$. Se serve $x_i \ge L_i$, poni $y_i = x_i - L_i \ge 0$ e riduci la somma a $n - \sum L_i$.
-  \item \textbf{Limite superiore $0 \le x_i \le U$:} per ciascuno dei $j$ gruppi scelti per violare il limite ($x_i \ge U + 1$), riserva subito $U + 1$ stelle e applica l'inclusione-esclusione su $j = 0..k$: $\sum_{j=0}^{k} (-1)^j \binom{k}{j} \binom{n - j(U+1) + k - 1}{k - 1}$ (fermati se $n - j(U+1) < 0$).
+  \item \textbf{Multiset:} $\frac{n!}{n_1!\cdots n_k!}$. \textbf{Stars \& Bars} ($x_1+\dots+x_k=n$): $x_i \ge 0 \to \binom{n+k-1}{k-1}$; $x_i \ge 1 \to \binom{n-1}{k-1}$; $0 \le x_i \le U \to \sum_{j=0}^{k}(-1)^j \binom{k}{j}\binom{n-j(U+1)+k-1}{k-1}$.
+  \item \textbf{Inversione binomiale (esattamente $k$ da ``almeno $i$'')} $g(i)$: $f(k) = \sum_{i=k}^{n} (-1)^{i-k} \binom{i}{k} g(i)$.
+  \item \textbf{Inversione di Möbius ($\sum_{d \mid g} \mu(d) = [g=1]$):} $\mu(1)=1$, $\mu(x)=0$ se $p^2 \mid x$, altrimenti $\mu(x) = -\mu(x/p)$. Coppie $(i<j)$ coprime: $\sum_{d=1}^{M} \mu(d)\binom{\text{mult\_cnt}[d]}{2}$.
+  \item \textbf{Expected Value:} linearità $E[\sum X_i] = \sum E[X_i]$ (anche dipendenti); $E[I_i] = P(\text{evento } i)$; Tail Sum $E[X] = \sum_{k \ge 1} P(X \ge k)$; Geometrica $1/p$; Coupon Collector $N \sum_{k=1}^N \frac{1}{k}$; auto-ciclo (prob. $p$, costo $c$): $E[s] = \frac{c + \sum_{t \ne s} p_t E[t]}{1 - p}$.
 \end{itemize}
 
-\vspace{2pt}\textbf{Inclusione-Esclusione \& ``Esattamente $k$'':}
-\begin{itemize}
-  \item \textbf{Unione e complemento:} $\left|\bigcup_{i=1}^m A_i\right| = \sum_{\emptyset \ne S} (-1)^{|S|-1} \left|\bigcap_{i \in S} A_i\right|$; il numero di elementi che \textit{non} soddisfano alcuna proprietà è $\sum_{S} (-1)^{|S|} \left|\bigcap_{i \in S} A_i\right|$.
-  \item \textbf{Da ``almeno $i$'' a ``esattamente $k$'':} sia $g(i)$ il numero di modi di scegliere $i$ vincoli violati e lasciare liberi i restanti. Ogni configurazione che viola esattamente $m \ge k$ vincoli viene contata in $g(i)$ per $\binom{m}{i}$ scelte di $i$; applicando l'inversione binomiale, chi viola \textbf{esattamente} $k$ vincoli è:
-  \[
-    f(k) = \sum_{i=k}^{n} (-1)^{i-k} \binom{i}{k} g(i)
-  \]
-  \item \textit{Esempio (permutazioni di $1..n$ con esattamente $k$ punti fissi):} fissare $i$ posizioni come punti fissi e permutare a caso le altre $n - i$ dà $g(i) = \binom{n}{i}(n - i)!$; sostituendo nella formula ottieni $f(k) = \binom{n}{k} D_{n-k}$ (scegli i $k$ punti fissi e fai un derangement sui restanti $n-k$).
-\end{itemize}
-
-\vspace{2pt}\textbf{Inversione di Möbius (contare coppie coprime):}
-\begin{itemize}
-  \item \textbf{Perché funziona:} $\mu(d)$ vale $1$ per $d=1$, $0$ se $d$ è divisibile per un quadrato $p^2$, e $(-1)^{\omega(d)}$ altrimenti. Vale l'identità $\sum_{d \mid g} \mu(d) = [g = 1]$: per $g > 1$ i fattori primi distinti di $g$ si annullano a vicenda. Quindi, per contare coppie $(a, b)$ con $\gcd(a, b) = 1$, sommi $\mu(d)$ su tutti i divisori $d$ moltiplicando per il numero di coppie in cui \textit{entrambi} sono multipli di $d$.
-\end{itemize}
-\begin{lstlisting}[language=C++]
-// mu[1..M] tramite crivello lineare/SPF: mu[1]=1; se p^2|x -> 0;
-// altrimenti mu[x] = -mu[x / p].
-// Se mult_cnt[d] = quanti elementi dell'array sono multipli di d,
-// il numero di coppie (i < j) con gcd(a[i], a[j]) == 1 e':
-// sum_{d=1..M} mu[d] * (mult_cnt[d] * (mult_cnt[d] - 1) / 2)
-\end{lstlisting}
-
-\vspace{2pt}\textbf{Expected Value \& Indicator Functions:}
-\begin{itemize}
-  \item \textbf{Perché la linearità vale sempre:} $E\!\left[\sum_i X_i\right] = \sum_i E[X_i]$ discende dalla definizione di media come somma pesata sulle probabilità degli eventi elementari e non richiede indipendenza tra $X_i$ e $X_j$.
-  \item \textbf{Indicator Function $I_i \in \{0, 1\}$:} vale $1$ se l'evento locale $i$ avviene e $0$ altrimenti, quindi $E[I_i] = 1\cdot P(\text{evento } i) + 0\cdot P(\text{non evento } i) = P(\text{evento } i)$. Spezzi una quantità globale complicata in tanti $I_i$ semplici, calcoli la probabilità del singolo evento $i$ e sommi.
-  \item \textit{Esempio (somma attesa / contributo di \texttt{a[i]} su tutti i sottoarray):} su un array di lunghezza $n$, ci sono $\binom{n+1}{2}$ sottoarray $[l, r]$ ($0 \le l \le r < n$). Il singolo elemento \texttt{a[i]} appartiene a $[l, r]$ se e solo se $0 \le l \le i$ ($i+1$ scelte) e $i \le r < n$ ($n-i$ scelte), cioè in $(i+1)(n-i)$ sottoarray. Quindi la somma su tutti i sottoarray è $\sum_{i=0}^{n-1} a[i]\,(i+1)(n-i)$, e se ogni sottoarray è equiprobabile il valore atteso è $\frac{1}{\binom{n+1}{2}}\sum_{i=0}^{n-1} a[i]\,(i+1)(n-i)$.
-  \item \textbf{Tail Sum Formula:} per variabili intere $X \in \{0, 1, 2, \dots\}$, $E[X] = \sum_{k=1}^{\infty} P(X \ge k)$ (perché $X = \sum_{k \ge 1} [X \ge k]$). Utile per $\max(X_1,\dots,X_n)$ dove $P(\max \ge k) = 1 - \prod P(X_i < k)$.
-  \item \textbf{Geometrica \& Coupon Collector:} se ogni tentativo ha successo con prob. $p$ indipendente, il numero atteso di prove fino al primo successo è $\frac{1}{p}$. Per collezionare $N$ tipi distinti, quando hai già $k$ tipi distinti la probabilità di trovarne uno nuovo è $\frac{N-k}{N}$, quindi servono in media $\frac{N}{N-k}$ estrazioni; sommando su $k = 0..N-1$ ottieni $N \sum_{k=1}^N \frac{1}{k}$.
-  \item \textbf{Auto-cicli in EV:} se dallo stato $s$ torni in $s$ con prob. $p$ pagando costo $c$ e vai in $t \ne s$ con prob. $p_t$:
-  \[
-    E[s] = c + p E[s] + \sum_{t \ne s} p_t E[t] \implies E[s] = \frac{c + \sum_{t \ne s} p_t E[t]}{1 - p}
-  \]
-\end{itemize}
-}
-
-\topicbox{OEIS \& Teoremi}{Sequenze Classiche (Catalan) \& Teoremi Utili}{Prontuario}
-{\trdtext
-\setlength{\tabcolsep}{2.5pt}
+\vspace{2pt}\setlength{\tabcolsep}{2.5pt}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
 \toprule
 \textbf{Seq.} & \textbf{Termini ($n = 0, 1, 2, 3, 4, 5, 6, 7, 8\dots$)} \\
@@ -170,60 +96,31 @@ $F_n$ (Fibon.) & $0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89$ \\
 \bottomrule
 \end{tabularx}
 
-\vspace{2pt}\textbf{Numeri di Catalan} $C_n = \frac{1}{n+1}\binom{2n}{n} = \binom{2n}{n} - \binom{2n}{n+1} = \sum_{i=0}^{n-1} C_i C_{n-1-i}$:
-\begin{itemize}
-  \item \textbf{Perché compaiono ovunque:} contano strutture ricorsive binarie o cammini monotoni che non superano mai una soglia (parentesi mai chiuse più di quanto siano aperte; in un albero binario scegli $i$ nodi a sinistra e $n-1-i$ a destra, dando proprio la ricorrenza di convoluzione).
-  \item \textbf{Modelli classici:} sequenze di $n$ coppie di parentesi bilanciate; cammini da $(0,0)$ a $(n,n)$ a passi $+1$ su $x$ o $y$ con $y \le x$; alberi binari con $n$ nodi interni ($n+1$ foglie) o alberi ordinati con $n+1$ nodi; triangolazioni di un poligono convesso di $n+2$ lati; $n$ corde non intersecanti tra $2n$ punti su una circonferenza; permutazioni di $1..n$ ordinabili con uno stack.
-  \item \textbf{Reflection trick:} i cammini da $(0,0)$ a $(a, b)$ ($a \ge b$) che toccano o superano la retta $y = x + 1$ si riflettono oltre quella retta diventando cammini da $(0,0)$ a $(b - 1, a + 1)$, che sono in numero di $\binom{a+b}{a+1}$; sottraendo dal totale $\binom{a+b}{a}$ restano i cammini validi $\binom{a+b}{a} - \binom{a+b}{a+1}$.
-  \item \textbf{Altre formule:} Stirling 2\textsuperscript{a} specie $S(n,k) = S(n-1,k-1) + k S(n-1,k)$ (partizioni di $n$ elementi distinti in $k$ gruppi non vuoti non etichettati; moltiplica per $k!$ se i gruppi sono etichettati); Cayley (alberi etichettati su $n$ nodi): $n^{n-2}$; Burnside (configurazioni modulo rotazioni cicliche di $n$ elementi con $k$ colori): $\frac{1}{n}\sum_{d \mid n} \phi(n/d) k^d$.
-\end{itemize}
-
-\vspace{2pt}\textbf{Teoremi di riduzione:}
-\begin{itemize}
-  \item \textbf{Dilworth:} in un insieme parzialmente ordinato, il minimo numero di catene che lo coprono eguaglia la massima lunghezza di un'anticatena. Su un array, il minimo numero di sottosequenze non-decrescenti per coprirlo è la lunghezza della più lunga sottosequenza strettamente decrescente.
-  \item \textbf{K\H{o}nig (grafi bipartiti, max matching $M$):} Min Vertex Cover $= M$; Max Independent Set $= V - M$; Min Edge Cover (senza nodi isolati) $= V - M$.
-  \item \textbf{Min Vertex-Disjoint Path Cover su DAG:} crea un grafo bipartito con $u_{\text{out}} \to v_{\text{in}}$ per ogni arco $u \to v$ del DAG; ogni arco del matching fonde due cammini in uno, quindi il numero minimo di cammini disgiunti sui vertici è $N - \text{Max Matching}$.
-  \item \textbf{Hall:} in un bipartito $(L, R)$, esiste un matching che copre tutto $L$ se e solo se per ogni sottoinsieme $S \subseteq L$ il vicinato $|N(S)| \ge |S|$.
-  \item \textbf{Frobenius ($\gcd(a,b)=1$):} il più grande intero non scrivibile come $ax + by$ con $x, y \ge 0$ è $ab - a - b$, e il numero totale di interi positivi non scrivibili è $\frac{(a-1)(b-1)}{2}$.
+\vspace{2pt}\begin{itemize}
+  \item \textbf{Catalan:} $C_n = \frac{1}{n+1}\binom{2n}{n} = \binom{2n}{n} - \binom{2n}{n+1}$ (parentesi, cammini $y \le x$, alberi binari, triangolazioni $(n+2)$-gono, stack-sortable). Cammini $(0,0)\to(a,b)$ con $y \le x$: $\binom{a+b}{a} - \binom{a+b}{a+1}$.
+  \item \textbf{Stirling 2\textsuperscript{a}:} $S(n,k) = S(n-1,k-1) + k S(n-1,k)$; \textbf{Cayley:} $n^{n-2}$ alberi; \textbf{Burnside (rotazioni):} $\frac{1}{n}\sum_{d \mid n} \phi(n/d) k^d$.
+  \item \textbf{Dilworth:} min catene = max anticatena (min sottoseq. non-decrescenti = max strett. decrescente).
+  \item \textbf{K\H{o}nig (bipartito, max matching $M$):} Min Vertex Cover $= M$; Max Indep. Set $= V - M$; Min Path Cover su DAG $= N - M$ (bipartito $u_{\text{out}} \to v_{\text{in}}$).
+  \item \textbf{Hall:} matching copre $L \iff \forall S \subseteq L,\; |N(S)| \ge |S|$. \textbf{Frobenius ($\gcd(a,b)=1$):} max non rappresentabile $ab - a - b$, totale $\frac{(a-1)(b-1)}{2}$.
 \end{itemize}
 }
 
 \algo[Geo2D]{Geometria 2D (Intera)}{O(N\log N) \text{ hull}}{2D int64}
-  {Vettori, dot/cross, orientamento CCW, intersezione segmenti, ordinamento polare, area poligono, punto in poligono, Convex Hull + query $O(\log N)$.}
-  {Per ordinare intorno a un centro \texttt{O}, passa \texttt{a - O} e \texttt{b - O} a \texttt{cmp\_polar}. Area vera: \texttt{abs(polygon\_area2(poly)) / 2.0}. \texttt{in\_convex\_hull} ritorna \texttt{1} dentro, \texttt{0} sul bordo, \texttt{-1} fuori.}
-  {Overflow su \texttt{cross}/\texttt{dot} se coordinate $> 10^9$ (usa \texttt{\_\_int128\_t}); \texttt{cmp\_polar} non accetta \texttt{(0, 0)}.}
+  {Dot/cross, CCW, intersezione segmenti, ordinamento polare, area, punto in poligono, Convex Hull + query $O(\log N)$.}
+  {Area: \texttt{abs(polygon\_area2(p)) / 2.0}. \texttt{in\_convex\_hull}: \texttt{1} dentro, \texttt{0} bordo, \texttt{-1} fuori. Pick: $2A = 2I + B - 2$, $B = \sum\gcd(|\Delta x|, |\Delta y|)$. Overflow se coord $> 10^9$ (usa \texttt{\_\_int128\_t}); \texttt{cmp\_polar} vieta \texttt{(0,0)}.}
   {code/math_geo/geo2d.cpp}
 
-{\trdtext
-\textbf{Perché il prodotto vettoriale (\texttt{cross}) basta per tutto:} il segno di $(B - A) \times (C - A)$ indica se $C$ gira a sinistra (CCW, $+1$), a destra (CW, $-1$) o è allineato ($0$) rispetto al segmento $AB$. Su un poligono con vertici interi, il \textbf{teorema di Pick} lega area $A$, punti interni $I$ e punti sul bordo $B = \sum \gcd(|\Delta x|, |\Delta y|)$ tramite $2A = 2I + B - 2$.
-}
-
 \algo[Sweep1D]{Sweep Line 1D \& Merge Intervalli}{O(N\log N)}{[l, r] / [l, r)}
-  {Lunghezza unione 1D, massimo numero di intervalli sovrapposti (\texttt{max\_ov} + coordinata \texttt{best\_x}), fusione in intervalli disgiunti.}
-  {Usa \texttt{closed = true} per \texttt{[l, r]} (estremi toccati = overlap), \texttt{closed = false} per \texttt{[l, r)}. Per contare i punti interi coperti da \texttt{[l, r]}, passa \texttt{\{l, r + 1\}} con \texttt{closed = false}.}
-  {Controlla bene \texttt{closed} per il tie-breaking a parità di coordinata.}
+  {Lunghezza unione 1D, max overlap + coordinata, fusione intervalli; segmenti H/V con Fenwick.}
+  {\texttt{closed = true} per \texttt{[l, r]} (tocchi = overlap), \texttt{false} per \texttt{[l, r)}. Punti interi in \texttt{[l, r]}: passa \texttt{\{l, r+1\}} con \texttt{false}. \textbf{Intersezioni H/V:} comprimi $y$ + Fenwick; ordina per $x$ (parità: prima apertura H \texttt{+1}, poi query V \texttt{range\_sum(y1,y2)}, poi chiusura H \texttt{-1}).}
   {code/math_geo/sweep_1d.cpp}
 
-{\trdtext
-\textbf{Perché il tie-breaking cambia tutto:} se due intervalli sono \texttt{[1, 3]} e \texttt{[3, 5]} e si toccano in \texttt{3}, con \texttt{closed = true} vuoi che l'apertura \texttt{+1} in \texttt{3} avvenga prima della chiusura \texttt{-1} in \texttt{3} così \texttt{max\_ov} conta \texttt{2} in \texttt{x = 3}; con \texttt{closed = false} (\texttt{[1, 3)} e \texttt{[3, 5)}) l'intervallo \texttt{[1, 3)} è già chiuso in \texttt{3}, quindi fai prima \texttt{-1} e poi \texttt{+1} (\texttt{max\_ov = 1}).
-}
-
-\topicbox{Sweep H/V}{Sweep Line: Segmenti Orizzontali e Verticali}{Fenwick}
-{\trdtext
-\begin{itemize}
-  \item \textbf{Perché funziona lo sweep su $x$:} quando la linea verticale $x$ passa su un segmento verticale a coordinata $x$ tra $y_1$ e $y_2$, gli unici segmenti orizzontali che possono intersecarlo sono quelli già aperti e non ancora chiusi (attivi a $x$), e lo intersecano se e solo se la loro quota $y$ cade in $[y_1, y_2]$.
-  \item \textbf{Come impostarlo:} comprimi tutte le coordinate $y$ in \texttt{0..M-1} e usa un \texttt{Fenwick} sulle $y$. Ordina gli eventi per $x$: all'inizio \texttt{x1} di un segmento orizzontale a quota $y$ fai \texttt{bit.add(y, +1)}; su un segmento verticale a $x$ su \texttt{[y1, y2]} sommi \texttt{bit.range\_sum(y1, y2)}; alla fine \texttt{x2} del segmento orizzontale fai \texttt{bit.add(y, -1)}. A parità di $x$ per segmenti chiusi, processa prima apertura H, poi query V, poi chiusura H.
-\end{itemize}
-}
-
 \algo[SweepRect]{Sweep Line: Area Rettangoli 2D}{O(N\log N)}{2D int64}
-  {Area dell'unione di $N$ rettangoli assi-allineati con compressione sulle coordinate $y$.}
-  {Non serve lazy propagation perché ogni apertura \texttt{+1} su un intervallo viene annullata da una chiusura \texttt{-1} sullo stesso intervallo: basta contare quante strisce coprono ciascun nodo \texttt{cnt[u]}.}
-  {Se le coordinate arrivano a $\sim 10^9$, l'area può superare $10^{18}$: usa \texttt{\_\_int128\_t} per \texttt{area}.}
+  {Area dell'unione di $N$ rettangoli assi-allineati.}
+  {\texttt{ll area = rect\_union\_area(rects);}. Se coordinate $\sim 10^9$, usa \texttt{\_\_int128\_t} per \texttt{area}.}
   {code/math_geo/sweep_rect_area.cpp}
 
 \algo[ClosestPair]{Sweep Line: Closest Pair}{O(N\log N)}{0-based}
-  {Coppia di punti 2D a distanza euclidea minima (ritorna distanza al quadrato e indici originali).}
-  {Distanza reale: \texttt{sqrt((long double)best)}. Se le coordinate sono \texttt{double}, cambia \texttt{ll} in \texttt{double} e togli \texttt{ceil}.}
-  {Richiede $n \ge 2$; gestisce punti duplicati (\texttt{dist2 == 0}).}
+  {Coppia di punti 2D a distanza euclidea minima (ritorna distanza al quadrato e indici).}
+  {\texttt{auto [d2, i, j] = closest\_pair(pts);}. Richiede $n \ge 2$; gestisce duplicati (\texttt{d2 == 0}).}
   {code/math_geo/closest_pair.cpp}

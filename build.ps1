@@ -143,7 +143,7 @@ try {
 
     Write-Host "C++: $compiled compilati, $skipped invariati (cache)."
 
-    Write-Host "=== 2. Compilazione PDF (2 passaggi per indice e header) ==="
+    Write-Host "=== 2. Compilazione PDF (3 passaggi per indice e header) ==="
     function Invoke-Latex {
         & pdflatex -interaction=nonstopmode -halt-on-error main.tex | Out-Null
         if ($LASTEXITCODE -ne 0) {
@@ -165,6 +165,7 @@ try {
             exit 1
         }
     }
+    Invoke-Latex
     Invoke-Latex
     Invoke-Latex
 
