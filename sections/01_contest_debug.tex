@@ -31,31 +31,30 @@ $N \le 10^{18}$ & $O(\log N)$ & Binary Search, Matrici, Binpow, NT \\
 \toprule
 \textbf{Espressione} & \textbf{Significato / Nota} \\
 \midrule
-\texttt{(x >> i) \& 1LL} & Controlla se il bit $i$ è acceso \\
-\texttt{x | (1LL << i)} & Accendi bit $i$ (spegnere: \texttt{x \& \textasciitilde(1LL << i)}) \\
-\texttt{x \textasciicircum\ (1LL << i)} & Inverti (toggle) il bit $i$ \\
+\texttt{(x >> i) \& 1LL} & Bit $i$ acceso? \\
+\texttt{x | (1LL << i)} & Accendi bit $i$ (spegni: \texttt{x \& \textasciitilde(1LL << i)}) \\
+\texttt{x \textasciicircum\ (1LL << i)} & Inverti (toggle) bit $i$ \\
 \texttt{x \& -x} & Isola il bit acceso più basso (LSB) \\
-\texttt{x \& (x - 1)} & Spegni il LSB (\texttt{== 0} con \texttt{x>0} $\iff$ potenza di 2) \\
+\texttt{x \& (x - 1)} & Spegni LSB (\texttt{== 0} con \texttt{x>0} $\iff$ potenza di 2) \\
 \texttt{(1LL << k) - 1} & Maschera con i primi $k$ bit a 1 ($k \le 62$) \\
-\texttt{\_\_builtin\_popcountll(x)} & Numero di bit a 1 (senza \texttt{ll} per \texttt{int}) \\
-\texttt{\_\_builtin\_ctzll(x)} & Zeri finali = indice del LSB (\textbf{UB se \texttt{x==0}!}) \\
-\texttt{\_\_builtin\_clzll(x)} & Zeri iniziali: MSB = \texttt{63 - clzll(x)} (\textbf{UB se \texttt{x==0}!}) \\
-\texttt{\_\_lg(x)} & $\lfloor \log_2 x \rfloor$ veloce (valido per \texttt{x > 0}) \\
+\texttt{\_\_builtin\_popcountll(x)} & Numero bit a 1 (senza \texttt{ll} per \texttt{int}) \\
+\texttt{\_\_builtin\_ctzll(x)} & Indice del LSB (\textbf{UB se \texttt{x==0}!}) \\
+\texttt{\_\_builtin\_clzll(x)} & MSB = \texttt{63 - clzll(x)} (\textbf{UB se \texttt{x==0}!}) \\
+\texttt{\_\_lg(x)} & $\lfloor \log_2 x \rfloor$ veloce (\texttt{x > 0}) \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
 
-\textbf{Iterare tutte le sottomaschere di \texttt{m}} (totale su tutti gli $m$: $O(3^N)$):
+\textbf{Iterare sottomaschere di \texttt{m}} ($O(3^N)$ totale su tutti gli $m$):
 \begin{lstlisting}[language=C++]
 for (int s = m; s > 0; s = (s - 1) & m) { /* usa s */ }
-// (aggiungi il caso s = 0 fuori dal ciclo se serve)
 \end{lstlisting}
-\textbf{Prossima maschera con lo stesso numero di bit a 1} (Gosper's hack):
+\textbf{Prossima maschera con stesso popcount} (Gosper):
 \begin{lstlisting}[language=C++]
 int c = x & -x, r = x + c;
 int next_x = (((r ^ x) >> 2) / c) | r;
 \end{lstlisting}
-\textbf{Trappole bit:} precedenza bassa di \texttt{\&}, \texttt{|}, \texttt{\textasciicircum} rispetto a \texttt{==}, \texttt{<} (metti sempre parentesi: \texttt{(x \& 1) == 0}); mai fare shift $\ge$ larghezza del tipo (\texttt{1 << 31} è UB su \texttt{int}, usa \texttt{1LL << i}).
+\textbf{Trappole:} parentesi sempre su \texttt{(x \& 1) == 0}; mai shift $\ge$ larghezza tipo (\texttt{1 << 31} UB su \texttt{int}).
 }
 
 \topicbox{Comandi}{Comandi Terminale \& Compilazione}{Bash / g++}
@@ -65,7 +64,7 @@ int next_x = (((r ^ x) >> 2) / c) | r;
 g++ -std=c++20 -O2 -Wall -Wextra -Wshadow \
   -fsanitize=address,undefined -D_GLIBCXX_DEBUG sol.cpp -o sol
 \end{lstlisting}
-\textbf{Release (tempi reali su max case):}
+\textbf{Release (tempi su max case):}
 \begin{lstlisting}[language=bash]
 g++ -std=c++20 -O2 -Wall -Wextra sol.cpp -o sol
 time ./sol < max_in.txt > /dev/null
@@ -75,21 +74,29 @@ time ./sol < max_in.txt > /dev/null
 alias cdeb='g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -fsanitize=address,undefined -D_GLIBCXX_DEBUG'
 alias crel='g++ -std=c++20 -O2 -Wall -Wextra'
 \end{lstlisting}
-\textbf{Stack illimitato in locale:} \texttt{ulimit -s unlimited}
-}
+\textbf{Stack locale:} \texttt{ulimit -s unlimited}
 
-\textbf{Verifica hash blocco copiato (es. righe 10..40 di \texttt{sol.cpp}):}
+\textbf{Verifica hash blocco (es. righe 10..40 di \texttt{sol.cpp}):}
 \begin{lstlisting}[language=bash]
 sed -n '10,40p' sol.cpp | cpp -dD -P -fpreprocessed | tr -d '[:space:]' | md5sum | cut -c-6
 \end{lstlisting}
+}
 
 \snippet{template.cpp}{template.cpp}{C++}
-  {Template base da copiare a inizio gara (scommenta \texttt{cin >> t;} per multi-testcase).}
+  {Template base a inizio gara (scommenta \texttt{cin >> t;} per multi-testcase).}
   {code/contest/template.cpp}
 
 \snippet{stress.sh}{stress.sh}{bash}
-  {Stress-testing: confronta \texttt{sol.cpp} e \texttt{brute.cpp} su test da \texttt{gen.cpp} (seed in \texttt{argv[1]}).}
+  {Confronta \texttt{sol.cpp} e \texttt{brute.cpp} su test da \texttt{gen.cpp} (seed in \texttt{argv[1]}).}
   {code/contest/stress.sh}
+
+\snippet{gen.cpp}{gen.cpp (Generatore Stress-Test)}{C++}
+  {Generatore random con seed in \texttt{argv[1]}: array, permutazioni, stringhe, alberi e grafi connessi.}
+  {code/contest/gen.cpp}
+
+\snippet{STL \& PBDS}{STL \& PBDS (ordered\_set, multiset, permutation)}{C++}
+  {\texttt{ordered\_set}/\texttt{ordered\_multiset}, erase singola su \texttt{multiset}, \texttt{next\_permutation}, \texttt{CustomHash}, \texttt{nth\_element}.}
+  {code/contest/stl_cheatsheet.cpp}
 
 \snippet{C++ Utils}{Prontuario C++ (Compression, Comparatori, RNG, I/O)}{C++}
   {Coordinate compression, comparatori custom, \texttt{mt19937\_64}, \texttt{bitset}, range count, \texttt{stringstream}.}

@@ -1,220 +1,100 @@
-\section{Playbook DP, Teoria dei Giochi e Greedy}
+\section{DP, Teoria dei Giochi e Greedy}
 
-\topicbox{DP Design}{Costruzione Stati DP: Come Pensarlo e Perché}{Metodo}
+\algo[LIS]{LIS (Longest Increasing Subsequence)}{O(N\log N)}{0-based}
+  {Sottosequenza crescente più lunga con ricostruzione; Dilworth (min catene non-decrescenti = max strett. decrescente).}
+  {\texttt{auto seq = lis(a); int len = seq.size();}. Per non-decrescente sostituisci \texttt{lower\_bound} con \texttt{upper\_bound}.}
+  {code/dp/lis.cpp}
+
+\algo[Knapsack]{Knapsack (0/1, Illimitato, Value-State) \& Coins}{O(NW) / O(NV)}{0-based}
+  {Zaino 0/1 (loop indietro), illimitato (loop avanti), 0/1 con $W \le 10^9$ e $\sum v_i \le 10^5$, conteggio combinazioni monete.}
+  {\texttt{knapsack01(wt, val, W)}, \texttt{knapsack\_unbounded(wt, val, W)}, \texttt{knapsack01\_by\_val(wt, val, W)}, \texttt{coin\_ways(coins, S)}.}
+  {code/dp/knapsack.cpp}
+
+\algo[LCS / Edit]{LCS (+ Ricostruzione) \& Edit Distance}{O(NM)}{0-based}
+  {Sottosequenza comune più lunga (con ricostruzione) e distanza di Levenshtein (insert/delete/replace).}
+  {\texttt{string s = lcs(a, b); int d = edit\_distance(a, b);}.}
+  {code/dp/lcs_edit.cpp}
+
+\algo[Digit/Int DP]{Digit DP \& Interval DP}{O(D \cdot S) / O(N^3)}{0-based}
+  {Conteggio interi in $[L, R]$ con vincoli sulle cifre; fusione/partizione ottima su intervalli ($N \le 500$).}
+  {Digit: \texttt{DigitDP d; d.count\_up\_to(R, k) - d.count\_up\_to(L - 1, k);} (lascia \texttt{memset} in \texttt{count\_up\_to}). Interval: \texttt{pref} ha taglia $n+1$ (\texttt{pref[r+1] - pref[l]}); array circolare: duplica \texttt{a} in \texttt{0..2N-1} e prendi $\min_i \text{dp}[i][i+N-1]$.}
+  {code/dp/digit_interval.cpp}
+
+\topicbox{Bitmask \& SOS}{Bitmask DP, SOS DP \& Broken Profile}{$N \le 20 / 12$}
 {\trdtext
-\textbf{Perché si sbaglia quasi sempre la DP:} non per il codice, ma perché lo stato non cattura abbastanza informazione per decidere il futuro, oppure ne cattura troppa e fa esplodere tempo/memoria.
-
-\vspace{2pt}\textbf{Guardare i vincoli per scegliere le dimensioni:}
-\begin{itemize}
-  \item I limiti dell'input ti dicono subito che complessità puoi permetterti: con $N \le 20$ punti a maschere di bit ($2^N \approx 10^6$), con $N \le 500$ a DP cubiche ($N^3 \approx 1.25\cdot 10^8$), con $N \le 5000$ a DP quadratiche ($N^2 \approx 2.5\cdot 10^7$).
-  \item Se la tabella ha dimensione $S$ e ogni transizione costa $T$, il tempo totale è circa $S \cdot T$: prima di scrivere una ricorrenza, moltiplica sempre questi due numeri.
-\end{itemize}
-
-\vspace{2pt}\textbf{Informazione minima sul passato:}
-\begin{itemize}
-  \item Chiediti: ``se mi fermo all'indice \texttt{i}, quali scelte precedenti influenzano ancora la validità o il costo delle scelte da \texttt{i+1} in poi?'' Tutto ciò che non serve più va buttato via.
-  \item \textit{Esempio (House Robber con vincolo ``no due adiacenti''):} non serve sapere quali case hai preso prima di \texttt{i-1}; basta sapere se hai preso \texttt{i-1} oppure no, oppure usare \texttt{dp[i] = max(dp[i-1], dp[i-2] + a[i])} perché ``non prendere \texttt{i}'' equivale a restare al valore di \texttt{i-1}, mentre ``prendere \texttt{i}'' salta \texttt{i-1} e riparte da \texttt{i-2}.
-\end{itemize}
-
-\vspace{2pt}\textbf{Fissare l'ultima scelta e scambiare stato con valore:}
-\begin{itemize}
-  \item \textbf{Ultima scelta:} quando il vincolo vieta due elementi vicini uguali/incompatibili (es. colori $0..K-1$), aggiungi \texttt{last}: \texttt{dp[i][c]} = miglior valore usando i primi \texttt{i} elementi finendo con colore \texttt{c}.
-  \item \textbf{Scambio stato e valore:} se hai $N \le 100$ oggetti, peso fino a $10^9$, ma valore totale $\le 10^5$, \texttt{dp[i][peso]} è impossibile. Inverti: \texttt{dp[i][val] = min peso} per ottenere esattamente valore \texttt{val} con i primi \texttt{i} oggetti, poi prendi il massimo \texttt{val} con \texttt{dp[n][val] <= W}.
-\end{itemize}
-
-\vspace{2pt}\textbf{Pull vs Push, memoria e ricostruzione:}
-\begin{itemize}
-  \item \textbf{Pull} (\texttt{dp[stato]} calcolato dagli stati precedenti): comodo quando per arrivare a \texttt{stato} guardi poche mosse indietro. \textbf{Push} (\texttt{dp[stato]} spinge verso gli stati successivi): molto più naturale quando da uno stato partono più rami (probabilità, automi, Broken Profile), perché non devi chiederti ``chi poteva arrivare qui?'' ma solo ``dove posso andare ora?''.
-  \item \textbf{Riduzione memoria:} se \texttt{dp[i]} legge solo \texttt{dp[i-1]}, tieni \texttt{cur} e \texttt{nxt} e fai \texttt{cur.swap(nxt)}. Nello 0-1 Knapsack 1D scorri il peso \textbf{all'indietro} (\texttt{w} da \texttt{W} a \texttt{wt[i]}), così \texttt{dp[w - wt[i]]} è ancora quello del passo precedente e non usi lo stesso oggetto due volte.
-  \item \textbf{Ricostruzione:} salva \texttt{choice[stato]} (quale mossa hai fatto) e risali; per i numeri grandi non serve salvare la soluzione, basta il valore.
-\end{itemize}
-}
-
-\topicbox{Bitmask \& Profile}{Bitmask DP, SOS DP \& Broken Profile DP}{N <= 20 / 12}
-{\trdtext
-\textbf{Bitmask DP ($N \le 20$) e trucco anti-simmetria:}
-\begin{itemize}
-  \item Ogni bit di \texttt{mask} (in \texttt{0..(1<<n)-1}) dice se l'elemento \texttt{i} è già stato usato.
-  \item \textbf{Perché fissare il primo bit libero:} se devi partizionare un insieme di taglia pari in coppie (es. minimum weight matching su $N \le 20$), provando tutte le coppie in ordine qualsiasi conti ogni partizione più volte e sprechi lavoro. Se invece scegli \textit{sempre} il primo elemento non ancora accoppiato \texttt{int u = \_\_builtin\_ctz(\textasciitilde mask);} e lo abbini solo a un \texttt{v > u} anch'esso libero, ogni accoppiamento viene generato in un modo canonico solo.
-\end{itemize}
+\textbf{SOS DP} (\texttt{f[m]} $= \sum_{s \subseteq m} a[s]$ in $O(N 2^N)$; inizializza \texttt{f = a}):
 \begin{lstlisting}[language=C++]
-// Sottomaschere non vuote di m: totale su tutti gli m in [0, 2^n) e' O(3^n)
-// perche' ogni elemento ha 3 stati rispetto a m: fuori, dentro m ma non in s, in s.
-for (int m = 0; m < (1 << n); m++) {
-  for (int s = m; s > 0; s = (s - 1) & m) {
-    // usa s e il complemento m ^ s
-  }
-}
-\end{lstlisting}
-
-\vspace{2pt}\textbf{SOS DP (Sum over Subsets in $O(N 2^N)$):}
-\begin{itemize}
-  \item \textbf{Perché funziona:} iterare \texttt{s} dentro \texttt{m} per ogni \texttt{m} costa $O(3^N)$, che per $N=20$ è $\approx 3.4\cdot 10^9$ (troppo lento!). SOS DP calcola \texttt{f[m]} = $\sum_{s \subseteq m} a[s]$ aggiungendo un bit \texttt{b} alla volta: dopo il passo \texttt{b}, \texttt{f[m]} include tutte le sottomaschere di \texttt{m} che differiscono da \texttt{m} solo su bit in \texttt{0..b}.
-\end{itemize}
-\begin{lstlisting}[language=C++]
-// f inizialmente copia a[0..(1<<n)-1]
-for (int b = 0; b < n; b++) {
-  for (int m = 0; m < (1 << n); m++) {
+for (int b = 0; b < n; b++)
+  for (int m = 0; m < (1 << n); m++)
     if (m & (1 << b)) f[m] += f[m ^ (1 << b)];
-  }
-}
 \end{lstlisting}
+\textbf{Matching bitmask anti-simmetria:} fissa sempre \texttt{int u = \_\_builtin\_ctz(\textasciitilde mask);} e abbina solo a \texttt{v > u} libero.
 
-\vspace{2pt}\textbf{Broken Profile DP (tassellazioni su griglia $N \times M$, $N \le 12$):}
-\begin{itemize}
-  \item \textbf{Perché si usa la frontiera spezzata:} invece di memorizzare un'intera colonna, scorri cella per cella in ordine column-major: prima tutta la colonna $0$ (\texttt{r = 0..N-1}), poi colonna $1$, ecc. Quando sei sulla cella \texttt{(r, c)}, le celle già visitate nella colonna \texttt{c+1} sono \texttt{0..r-1} e quelle ancora da visitare nella colonna \texttt{c} sono \texttt{r..N-1}: proprio questi $N$ bit formano \texttt{mask}!
-  \item \textbf{Esempio (contare modi di riempire $N \times M$ con domino $1\times 2$):}
-\end{itemize}
+\vspace{2pt}\textbf{Broken Profile DP} (domino $1\times 2$ su griglia $N \times M$, $N \le 12$, risposta \texttt{cur[0]}):
 \begin{lstlisting}[language=C++]
-// cur[mask], nxt[mask] di taglia (1 << N), tipo ll (o Mint)
 vector<ll> cur(1 << N, 0), nxt;
 cur[0] = 1;
-for (int c = 0; c < M; c++) {
+for (int c = 0; c < M; c++)
   for (int r = 0; r < N; r++) {
     nxt.assign(1 << N, 0);
     for (int mask = 0; mask < (1 << N); mask++) {
-      ll ways = cur[mask];
-      if (!ways) continue;
-      if (mask & (1 << r)) {
-        // bit r gia' coperto da domino orizzontale precedente: libera bit r
-        nxt[mask ^ (1 << r)] += ways;
-      } else {
-        // 1. domino orizzontale (r,c)-(r,c+1): resta coperto in col c+1
-        nxt[mask | (1 << r)] += ways;
-        // 2. domino verticale (r,c)-(r+1,c): copre r e r+1 nella col c
-        if (r + 1 < N && !(mask & (1 << (r + 1)))) {
-          nxt[mask | (1 << (r + 1))] += ways;
-        }
+      ll w = cur[mask]; if (!w) continue;
+      if (mask & (1 << r)) nxt[mask ^ (1 << r)] += w;
+      else {
+        nxt[mask | (1 << r)] += w;
+        if (r + 1 < N && !(mask & (1 << (r + 1))))
+          nxt[mask | (1 << (r + 1))] += w;
       }
     }
     cur.swap(nxt);
   }
-}
-// Risposta: cur[0] (nessun domino sporge oltre l'ultima colonna)
 \end{lstlisting}
 }
 
-\topicbox{Digit \& Interval}{Digit DP \& Interval DP: Scheletri e Logica}{Scheletri}
+\topicbox{Tree DP \& Giochi}{Tree Knapsack, Rerooting \& Teoria dei Giochi}{$O(NK)$ / Nim}
 {\trdtext
-\textbf{Digit DP (contare interi in $[L, R]$ con proprietà sulle cifre):}
-\begin{itemize}
-  \item \textbf{Perché \texttt{tight} e \texttt{lz} (leading zeros):} \texttt{tight} dice se finora hai copiato esattamente il prefisso di \texttt{S}, così non puoi superare la cifra \texttt{S[pos] - '0'}. \texttt{lz} dice se hai messo solo zeri iniziali: senza \texttt{lz}, zeri davanti a un numero (es. \texttt{0012}) sembrerebbero cifre vere e falserebbero proprietà come ``cifre tutte distinte'' o ``somma cifre''.
-  \item \textbf{Perché memoizzare solo quando \texttt{!tight \&\& !lz}:} quando sei libero (\texttt{!tight}) e hai già iniziato il numero (\texttt{!lz}), la risposta dipende solo da \texttt{(pos, extra)} ed è uguale per qualsiasi limite superiore, quindi puoi riutilizzare la tabella tra il calcolo per $R$ e quello per $L-1$.
-\end{itemize}
+\textbf{Tree Knapsack $O(NK)$} (\texttt{dp[u][c]} = max valore nel sottoalbero di \texttt{u} con \texttt{c} nodi):
 \begin{lstlisting}[language=C++]
-string S;
-ll memo[25][200]; // dimensioni secondo (max_cifre, range_extra)
-
-ll dp_digit(int pos, bool tight, bool lz, int sum) {
-  if (pos == (int)S.size()) return (!lz && sum == TARGET) ? 1 : 0;
-  if (!tight && !lz && memo[pos][sum] != -1) return memo[pos][sum];
-  int hi = tight ? (S[pos] - '0') : 9;
-  ll ans = 0;
-  for (int d = 0; d <= hi; d++) {
-    bool nt = tight && (d == hi);
-    bool nlz = lz && (d == 0);
-    ans += dp_digit(pos + 1, nt, nlz, nlz ? 0 : sum + d);
-  }
-  if (!tight && !lz) memo[pos][sum] = ans;
-  return ans;
-}
-ll count_up_to(ll x) {
-  if (x < 0) return 0;
-  S = to_string(x);
-  memset(memo, -1, sizeof(memo));
-  return dp_digit(0, true, true, 0);
-} // Risposta su [L, R]: count_up_to(R) - count_up_to(L - 1)
-\end{lstlisting}
-
-\vspace{2pt}\textbf{Interval DP ($N \le 500$, $O(N^3)$):}
-\begin{itemize}
-  \item \textbf{Perché per lunghezza crescente:} \texttt{dp[l][r]} su $[l, r]$ ha bisogno di sottointervalli più corti (\texttt{[l, k]} e \texttt{[k+1, r]}, oppure \texttt{[l+1, r]} e \texttt{[l, r-1]}); iterando \texttt{len = 1..n} (o \texttt{2..n}) i sottointervalli più piccoli sono già pronti.
-  \item \textit{Esempio (Matrix Chain / costo minimo unione blocchi adiacenti):} unire due blocchi contigui costa la somma dei loro elementi; \texttt{dp[l][r] = min\_\{l<=k<r\} (dp[l][k] + dp[k+1][r] + pref[r] - pref[l-1])}. Per un array \textbf{circolare} di lunghezza $N$, duplica in \texttt{a[0..2N-1]} e prendi il minimo di \texttt{dp[i][i+N-1]} per \texttt{i = 0..N-1}.
-\end{itemize}
-}
-
-\topicbox{Tree \& EV DP}{Tree Knapsack, Rerooting \& Expected Value DP}{Alberi / EV}
-{\trdtext
-\textbf{Tree Knapsack in $O(N K)$ (e non $O(N^2 K)$):}
-\begin{itemize}
-  \item \textbf{Perché è veloce:} in \texttt{dfs\_knap}, \texttt{sz[u]} conta i nodi già fusi in \texttt{u} prima del figlio \texttt{v}. Ogni coppia di nodi $(x, y)$ viene combinata nel ciclo \texttt{i} su \texttt{x} e \texttt{j} su \texttt{y} \textbf{esattamente una volta}, quando il loro LCA unisce i due rami. Con cap \texttt{K}, limitare a \texttt{min(K, ...)} tiene la complessità sotto $O(N K)$.
-\end{itemize}
-\begin{lstlisting}[language=C++]
-// dp[u][c] = max valore nel sottoalbero di u prendendo c elementi (0 <= c <= K)
 void dfs_knap(int u, int p, int K, const vector<ll>& w,
-              const vector<vector<int>>& adj,
-              vector<vector<ll>>& dp) {
+              const vector<vi>& adj, vector<vector<ll>>& dp) {
   const ll NEG = -4e18;
-  dp[u].assign(2, NEG);
-  dp[u][0] = 0;
+  dp[u].assign(2, NEG); dp[u][0] = 0;
   if (K >= 1) dp[u][1] = w[u];
   int sz_u = 1;
   for (int v : adj[u]) {
     if (v == p) continue;
     dfs_knap(v, u, K, w, adj, dp);
-    int lim_u = min(K, sz_u);
-    int lim_v = min(K, (int)dp[v].size() - 1);
-    vector<ll> ndp(min(K, lim_u + lim_v) + 1, NEG);
-    for (int i = 0; i <= lim_u; i++) {
-      if (dp[u][i] == NEG) continue;
-      for (int j = 0; j <= lim_v && i + j <= K; j++) {
-        if (dp[v][j] == NEG) continue;
-        ndp[i + j] = max(ndp[i + j], dp[u][i] + dp[v][j]);
-      }
-    }
-    dp[u].swap(ndp);
-    sz_u += lim_v;
+    int lu = min(K, sz_u), lv = min(K, (int)dp[v].size() - 1);
+    vector<ll> ndp(min(K, lu + lv) + 1, NEG);
+    for (int i = 0; i <= lu; i++) if (dp[u][i] != NEG)
+      for (int j = 0; j <= lv && i + j <= K; j++)
+        if (dp[v][j] != NEG)
+          ndp[i + j] = max(ndp[i + j], dp[u][i] + dp[v][j]);
+    dp[u].swap(ndp); sz_u += lv;
   }
 }
 \end{lstlisting}
-
-\vspace{2pt}\textbf{Rerooting DP (risposta per ogni radice in $O(N)$):}
 \begin{itemize}
-  \item \textbf{Perché due DFS:} la prima DFS (bottom-up) calcola \texttt{sub[u]} usando solo il sottoalbero di \texttt{u}. La seconda DFS (top-down) passa al figlio \texttt{v} ciò che sta \textit{fuori} dal sottoalbero di \texttt{v}: cioè la parte esterna a \texttt{u} (\texttt{up[u]}) unita agli altri figli di \texttt{u} diversi da \texttt{v}.
-  \item \textbf{Prefissi e suffissi sui figli:} se l'operazione di fusione non si può ``sottrarre'' (es. \texttt{max}, \texttt{gcd}, prodotto con zeri), calcola \texttt{pref[i]} e \texttt{suff[i]} lungo la lista dei figli \texttt{ch} di \texttt{u}; per il figlio \texttt{ch[i]}, il contributo degli altri fratelli è \texttt{merge\_list(pref[i-1], suff[i+1])}.
-\end{itemize}
-
-\vspace{2pt}\textbf{Expected Value DP e auto-cicli:}
-\begin{itemize}
-  \item \textbf{Perché si va all'indietro:} il valore atteso da uno stato \texttt{s} dipende dal valore atteso degli stati in cui puoi finire \textit{dopo} \texttt{s}, quindi parti dai casi base/terminali ($E[\text{fine}] = 0$) e risali.
-  \item \textit{Esempio (lancio di un dado a 6 facce finché esce un numero $> k$, costo $1$ a lancio):} con prob. $k/6$ resti nello stesso stato (pagando $1$), con prob. $(6-k)/6$ finisci (pagando $1$, con $E[\text{fine}]=0$). Applicando $E = \frac{c + \sum p_t E[t]}{1 - p}$:
-  \[
-    E = \frac{1 + \frac{6-k}{6}\cdot 0}{1 - \frac{k}{6}} = \frac{6}{6 - k}
-  \]
-  coerente con una geometrica di successo $p = (6-k)/6$.
-\end{itemize}
-}
-
-\topicbox{Game Theory}{Teoria dei Giochi: Minimax, Grundy e Retrograda}{Giochi}
-{\trdtext
-\textbf{Minimax DP (giochi a somma zero a turni alternati):}
-\begin{itemize}
-  \item \textbf{Perché \texttt{gain - dp[t]}:} se definisci \texttt{dp[s]} come (\textit{punti di chi gioca in \texttt{s}} $-$ \textit{punti dell'avversario}) a partire da \texttt{s}, e da \texttt{s} fai una mossa verso \texttt{t} guadagnando \texttt{g} punti, allora dal punto di vista dell'avversario (che ora è di turno in \texttt{t}) il vantaggio relativo futuro è \texttt{dp[t]}, quindi per te vale \texttt{-dp[t]}. Da qui \texttt{dp[s] = max(g - dp[t])}.
-  \item Se il totale dei punti in gioco è $S$ e il primo giocatore ottiene $A$ (il secondo $B = S - A$), allora $A - B = \text{dp}[s_0]$ e $A + B = S \implies A = (S + \text{dp}[s_0]) / 2$.
-\end{itemize}
-
-\vspace{2pt}\textbf{Grundy / Mex (giochi imparziali senza cicli):}
-\begin{itemize}
-  \item \textbf{Perché funziona lo XOR:} per il teorema di Sprague-Grundy, ogni posizione di un gioco imparziale senza cicli equivale a una pila di Nim di dimensione $G(u) = \text{mex}\{G(v) : u \to v\}$ (dove \texttt{mex} è il più piccolo intero $\ge 0$ assente dall'insieme). La somma di giochi indipendenti corrisponde allo XOR dei rispettivi Grundy number; perdi se e solo se il totale è $0$ (posizione P).
+  \item \textbf{Rerooting ($O(N)$):} DFS 1 bottom-up calcola \texttt{sub[u]}; DFS 2 top-down usa prefissi/suffissi sui figli \texttt{ch} per passare a \texttt{ch[i]} il contributo di \texttt{up[u]} + \texttt{merge(pref[i-1], suff[i+1])}.
+  \item \textbf{Minimax (somma zero):} \texttt{dp[s] = max(g - dp[t])}; se somma totale $= S$, primo giocatore ottiene $(S + \text{dp}[s_0])/2$.
+  \item \textbf{Sprague-Grundy (imparziali aciclici):} $G(u) = \text{mex}\{G(v) : u \to v\}$; somma di giochi = XOR dei $G$; perde $\iff$ XOR $= 0$.
+  \item \textbf{Retrograda (con cicli, $O(V+E)$):} \texttt{out\_deg == 0} $\to$ \texttt{-1} (perdente); arco verso \texttt{-1} $\to$ \texttt{+1} (vincente); \texttt{rem\_out[u] == 0} $\to$ \texttt{-1}; non decisi $\to$ \texttt{0} (pareggio).
 \end{itemize}
 \begin{lstlisting}[language=C++]
-int mex_vec(vector<int>& vals) {
-  sort(vals.begin(), vals.end());
-  vals.erase(unique(vals.begin(), vals.end()), vals.end());
+int mex_vec(vi& v) {
+  sort(v.begin(), v.end());
+  v.erase(unique(v.begin(), v.end()), v.end());
   int m = 0;
-  for (int x : vals) {
-    if (x == m) m++;
-    else if (x > m) break;
-  }
+  for (int x : v) { if (x == m) m++; else if (x > m) break; }
   return m;
 }
 \end{lstlisting}
-
-\vspace{2pt}\textbf{Analisi Retrograda (giochi con cicli, $O(V+E)$):}
-\begin{itemize}
-  \item \textbf{Perché si parte da \texttt{out\_deg == 0}:} un nodo senza mosse uscenti è una sconfitta certa (\texttt{-1}). Se da \texttt{u} puoi andare in un nodo \texttt{v} che è \texttt{-1} (perdente per chi ci arriva), allora \texttt{u} è \texttt{1} (vincente). Viceversa, \texttt{u} è \texttt{-1} solo quando \textit{tutte} le sue mosse uscenti portano a stati \texttt{1} (lo contiamo decrementando \texttt{rem\_out[u]}). I nodi mai decisi restano \texttt{0} (pareggio/ciclo infinito).
-\end{itemize}
 }
+
+\algo[Search/Greedy]{Binary Search, Ternary Search \& Regret Greedy}{O(\log N) / O(N\log N)}{Pattern}
+  {Ricerca su predicati monotoni, minimo/massimo di funzioni unimodali (int/double), scheduling con regret heap.}
+  {\texttt{first\_true(0, 1e9, ok)}; \texttt{ternary\_min\_int(l, r, f)}; \texttt{regret\_courses(\{\{dur, ddl\}, ...\})}. \textbf{Exchange Argument:} minimizzare $\sum w_i C_i$ (Smith): ordina per $t_a w_b < t_b w_a$. \textbf{Invarianti:} somma, mod $k$, XOR, parità, scacchiera \texttt{(r+c)\%2}.}
+  {code/dp/search_greedy.cpp}
 
 \topicbox{Search \& Greedy}{Binary Search e Pattern Greedy (con Perché ed Esempi)}{Pattern}
 {\trdtext

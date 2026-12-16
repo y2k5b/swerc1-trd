@@ -77,7 +77,7 @@ done < <(find code -name "*.cpp" | sort)
 
 echo "C++: $compiled compilati, $skipped invariati (cache)."
 
-echo "=== 2. Compilazione PDF (2 passaggi per indice e header) ==="
+echo "=== 2. Compilazione PDF (3 passaggi per indice e header) ==="
 run_latex() {
   if ! pdflatex -interaction=nonstopmode -halt-on-error main.tex > /dev/null; then
     echo "ERRORE LaTeX:"
@@ -85,6 +85,7 @@ run_latex() {
     exit 1
   fi
 }
+run_latex
 run_latex
 run_latex
 
