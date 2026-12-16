@@ -7,7 +7,19 @@ ll first_true(ll lo, ll hi, F ok) {
     if (ok(mid)) { ans = mid; hi = mid - 1; }
     else lo = mid + 1;
   }
-  return ans;
+  return ans; // non c'è soluzione (hi + 1)
+}
+
+// Binary Search su interi: ultimo x in [lo, hi] con ok(x) == true
+template <class F>
+ll last_true(ll lo, ll hi, F ok) {
+  ll ans = lo - 1;
+  while (lo <= hi) {
+    ll mid = lo + (hi - lo) / 2;
+    if (ok(mid)) { ans = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  return ans; // non c'è soluzione (lo - 1)
 }
 
 // Ternary Search su interi: argmin di f unimodale su [lo, hi]
