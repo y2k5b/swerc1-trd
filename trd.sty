@@ -152,7 +152,7 @@
   \par\vspace{3.5pt}\noindent
   \fboxsep=2.5pt
   \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
-    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\hfill{\fontsize{7.2}{8}\selectfont\textit{\trdcountlines{#3}}}%
+    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\addcontentsline{toc}{subsection}{#2}\hfill{\fontsize{7.2}{8}\selectfont\textit{\trdcountlines{#3}}}%
   }}\par\nobreak\vspace{1.5pt}\nobreak
   \lstinputlisting[
     language={},
@@ -173,7 +173,7 @@
   \par\vspace{3.5pt}\noindent
   \fboxsep=2.5pt
   \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
-    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\hfill{\fontsize{7.2}{8}\selectfont\textit{\trdcountlines{#5}}}%
+    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\addcontentsline{toc}{subsection}{#2}\hfill{\fontsize{7.2}{8}\selectfont\textit{\trdcountlines{#5}}}%
   }}\par\nobreak\vspace{1.5pt}\nobreak
   {\trdtext\noindent #4\par}\nobreak
   \lstinputlisting[language=#3,numbers=left,xleftmargin=10pt]{#5}%
@@ -185,7 +185,7 @@
   \par\vspace{4pt}\noindent
   \fboxsep=2.5pt
   \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
-    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\hfill{\fontsize{7.2}{8}\selectfont\texttt{#3}}%
+    \fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{#1}\addcontentsline{toc}{subsection}{#2}\hfill{\fontsize{7.2}{8}\selectfont\texttt{#3}}%
   }}\par\nobreak\vspace{2pt}\nobreak
 }
 
@@ -197,7 +197,7 @@
   \par\vspace{4pt}\noindent
   \fboxsep=2.5pt
   \colorbox{gray!15}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
-    {\fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{\trd@short}\hfill
+    {\fontsize{8}{9.5}\selectfont\textbf{#2}\trdmark{\trd@short}\addcontentsline{toc}{subsection}{#2\ [\ensuremath{#3}]}\hfill
      \fontsize{7.2}{8}\selectfont\trdgetHash{#8}\textit{\trdcountlines{#8}}}\par
     \vspace{0.5pt}%
     {\fontsize{7.1}{8}\selectfont\color{black!75}%
