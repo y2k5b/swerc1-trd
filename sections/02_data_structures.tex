@@ -1,8 +1,8 @@
 \section{Strutture Dati}
 
-\algo[Prefix/Diff]{Prefix Sum 2D \& Difference Array (1D/2D)}{O(RC) / O(1)}{0-based}
-  {Somme su rettangoli statici in $O(1)$ e range/rect add offline in $O(1)$ con ricostruzione lineare.}
-  {\texttt{Prefix2D p(a); p.query(r1,c1,r2,c2);} (estremi inclusi). \texttt{Diff1D d(n); d.add(l,r,v); auto a = d.build();}.}
+\algo[Prefix/Diff]{Prefix Sum \& Difference Array (1D/2D)}{O(N) / O(1)}{0-based}
+  {Somme su intervalli/rettangoli statici in $O(1)$ e range/rect add offline in $O(1)$ con ricostruzione lineare.}
+  {\texttt{auto p = build\_pref1d(a); query\_pref1d(p, l, r);} (2D: \texttt{build\_pref2d}/\texttt{query\_pref2d}, estremi inclusi). \texttt{Diff1D d(n); d.add(l,r,v); auto a = d.build();}.}
   {code/ds/prefix_diff.cpp}
 
 \algo[Mono/Window]{Monotonic Stack, Sliding Min \& Two Pointers}{O(N)}{0-based}
