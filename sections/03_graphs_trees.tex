@@ -21,25 +21,73 @@
   {code/graphs/topo_sort.cpp}
 
 \algo[Dijkstra]{Dijkstra (Multi-source)}{O((V+E)\log V)}{0-based}
-  {Cammini minimi con pesi non negativi ($w \ge 0$). Inverti gli archi per distanze \textit{verso} un target.}
-  {\texttt{auto [d, p] = dijkstra(\{src\}, adj);}. Solo $w \ge 0$; usa \texttt{ll}; non togliere \texttt{if (d > dist[u]) continue;}.}
+  {Calcola il cammino minimo da un insieme di sorgenti \texttt{sources} verso ogni nodo raggiungibile, con pesi non negativi ($w \ge 0$). Se devi trovare le distanze da molti nodi \textit{verso} un unico target, inverti il verso di tutti gli archi e lancia Dijkstra dal target.}
+  {\texttt{auto [d, p] = dijkstra(\{src\}, adj);}. Non usare con archi negativi (usa Bellman-Ford/SPFA); usa sempre \texttt{ll}; non rimuovere \texttt{if (d > dist[u]) continue;} (serve a scartare gli stati obsoleti in coda).}
   {code/graphs/dijkstra.cpp}
 
 {\trdtext
-\textbf{Dijkstra Multi-state} (es. max $K$ coupon che dimezzano un arco):
+\textbf{Estensioni di Dijkstra (Grafo a Livelli / Espansione dello Stato):}\\
+Quando il problema aggiunge vincoli o risorse (coupon, pedaggi, carburante, tempo), non basta salvare la distanza minima per il nodo $u$: bisogna includere nello \textbf{stato} anche il valore della risorsa accumulata. La complessità diventa $O((V \cdot S + E \cdot S) \log(V \cdot S))$, dove $S$ è il numero di stati possibili per la risorsa.
+
+\begin{itemize}
+  \item \textbf{1. Secondo costo da non superare (Budget / Tempo massimo $\le B$):}\\
+  Ogni arco ha due valori: il peso $w$ da minimizzare e un costo $c$ da non sforare (es. pedaggio, carburante, durata).
+  \begin{itemize}
+    \item \textbf{Stato e tabella:} \texttt{dist[u][b]} = distanza minima per arrivare a $u$ avendo speso \textit{esattamente} $b$ di budget. Nella coda inseriamo la tupla \texttt{\{d, u, b\}}.
+    \item \textbf{Transizione:} attraversando un arco $(u \to v, w, c)$, calcoliamo \texttt{nb = b + c}. Se \texttt{nb <= B} e \texttt{d + w < dist[v][nb]}, aggiorniamo e spingiamo in coda.
+    \item \textbf{Risultato finale:} il minimo di \texttt{dist[target][b]} per tutti i $b \in [0, B]$.
+    \item \textbf{Attenzione alla memoria:} funziona solo se $V \cdot B \lesssim 10^7$. Se $B$ è enorme (es. $10^9$), non puoi creare la matrice 2D: valuta se invertire i ruoli (minimizzare il budget fissando la distanza) o usare A* / ricerca binaria.
+  \end{itemize}
+
+  \item \textbf{2. Grafi dipendenti dal tempo (Orari di treni, semafori, aperture):}\\
+  Il tempo di arrivo su $v$ dipende dall'istante $t$ in cui partiamo da $u$ (es. attesa del prossimo mezzo).
+  \begin{itemize}
+    \item \textbf{Proprietà FIFO:} se partire più tardi da $u$ non permette \textit{mai} di arrivare prima a $v$, \textbf{non serve} una seconda dimensione. Lo stato resta \texttt{\{t, u\}} e al posto di \texttt{d + w} si calcola \texttt{nt = funzione\_arrivo(u, v, t)}.
+    \item \textbf{Non-FIFO:} se aspettare conviene (es. un arco diventa più veloce dopo una certa ora) e il tempo totale $T$ è piccolo, usa il modello a livelli \texttt{dist[u][t]} aggiungendo un arco di "attesa" $(u, t) \to (u, t+1)$ con costo $0$.
+  \end{itemize}
+\end{itemize}
+
+\textbf{Template C++: Dijkstra con Vincolo di Budget / Tempo ($b \le B$)}
 \begin{lstlisting}[language=C++]
 const ll INF = 4e18;
-vector<vector<ll>> dist(n, vector<ll>(K + 1, INF));
-using St = tuple<ll, int, int>; // {d, u, k}
+// adj[u] contiene tuple/struct {vicino, peso_da_minimizzare, costo_vincolo}
+vector<vector<ll>> dist(n, vector<ll>(B + 1, INF));
+using St = tuple<ll, int, int>; // {distanza_totale, nodo, budget_speso}
 priority_queue<St, vector<St>, greater<St>> pq;
-dist[src][0] = 0; pq.push({0, src, 0});
+
+dist[src][0] = 0;
+pq.push({0, src, 0});
+
+while (!pq.empty()) {
+  auto [d, u, b] = pq.top(); pq.pop();
+  if (d > dist[u][b]) continue; // stato obsoleto
+  for (auto [v, w, c] : adj[u]) {
+    int nb = b + c;
+    if (nb <= B && d + w < dist[v][nb]) {
+      dist[v][nb] = d + w;
+      pq.push({dist[v][nb], v, nb});
+    }
+  }
+}
+// Risposta: *min_element(dist[target].begin(), dist[target].end());
+\end{lstlisting}
+
+\textbf{Template C++: Dijkstra con $K$ Azioni Speciali} (es. max $K$ coupon che dimezzano un arco):
+\begin{lstlisting}[language=C++]
+vector<vector<ll>> dist(n, vector<ll>(K + 1, INF));
+using St = tuple<ll, int, int>; // {d, u, coupon_usati}
+priority_queue<St, vector<St>, greater<St>> pq;
+
+dist[src][0] = 0;
+pq.push({0, src, 0});
+
 while (!pq.empty()) {
   auto [d, u, k] = pq.top(); pq.pop();
   if (d > dist[u][k]) continue;
   for (auto [v, w] : adj[u]) {
-    if (d + w < dist[v][k])
+    if (d + w < dist[v][k]) // passo normale
       pq.push({dist[v][k] = d + w, v, k});
-    if (k < K && d + w / 2 < dist[v][k + 1])
+    if (k < K && d + w / 2 < dist[v][k + 1]) // uso un coupon
       pq.push({dist[v][k + 1] = d + w / 2, v, k + 1});
   }
 }
