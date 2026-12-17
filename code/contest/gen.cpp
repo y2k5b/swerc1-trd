@@ -9,7 +9,9 @@ ll rnd(ll l, ll r) {
 }
 
 // Albero random 1..n (etichette mescolate)
+// Catena: usa u = p[i - 1]; Stella: usa u = p[0]
 vector<pair<int, int>> gen_tree(int n) {
+  if (n <= 1) return {};
   vector<int> p(n);
   iota(p.begin(), p.end(), 1);
   shuffle(p.begin(), p.end(), rng);
@@ -23,12 +25,14 @@ vector<pair<int, int>> gen_tree(int n) {
   return edges;
 }
 
-// Grafo semplice connesso 1..n con m archi (n-1 <= m)
-vector<pair<int, int>> gen_graph(int n, int m) {
+// Grafo semplice connesso 1..n con m archi (clamp automatico)
+vector<pair<int, int>> gen_graph(int n, ll m) {
+  ll max_m = 1LL * n * (n - 1) / 2;
+  m = clamp(m, (ll)max(0, n - 1), max_m);
   auto edges = gen_tree(n);
   set<pair<int, int>> used;
   for (auto [u, v] : edges) used.insert(minmax(u, v));
-  while ((int)edges.size() < m) {
+  while ((ll)edges.size() < m) {
     int u = (int)rnd(1, n), v = (int)rnd(1, n);
     if (u == v || used.count(minmax(u, v))) continue;
     used.insert(minmax(u, v));
@@ -41,15 +45,14 @@ int main(int argc, char** argv) {
   ll seed = (argc > 1) ? stoll(argv[1]) : 1;
   rng.seed(seed);
 
-  // Esempio: array random di taglia n in [1, 10]
+  // Esempio: array random (usa range piccoli per forzare collisioni!)
   int n = (int)rnd(1, 10);
   cout << n << '\n';
   for (int i = 0; i < n; i++) {
-    cout << rnd(-10, 10) << (i + 1 == n ? '\n' : ' ');
+    cout << rnd(-5, 5) << (i + 1 == n ? '\n' : ' ');
   }
-  // Permutazione: vector<int> p(n); iota(p.begin(), p.end(), 1);
-  //               shuffle(p.begin(), p.end(), rng);
-  // Stringa: string s(n, 'a');
-  //          for (char& c : s) c = char('a' + rnd(0, 25));
+  // Permutazione: iota(p.begin(), p.end(), 1); shuffle(..., rng);
+  // Stringa (alfabeto piccolo 'a'..'c'): char('a' + rnd(0, 2));
+  // Intervallo [l, r]: int l = rnd(1, n), r = rnd(l, n);
   return 0;
 }

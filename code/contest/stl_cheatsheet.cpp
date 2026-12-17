@@ -35,7 +35,7 @@ void demo_multiset() {
   // SBAGLIATO: ms.erase(2); // cancella TUTTE le copie di 2!
   auto it = ms.find(2);
   if (it != ms.end()) ms.erase(it); // cancella 1 sola copia
-  int mx = *prev(ms.end());         // massimo (non ms.rbegin)
+  int mx = *prev(ms.end());         // massimo (richiede !ms.empty())
   // Usa SEMPRE ms.lower_bound(x) (O(log N)),
   // MAI std::lower_bound(ms.begin(), ms.end(), x) (O(N)!)
   auto lb = ms.lower_bound(2);

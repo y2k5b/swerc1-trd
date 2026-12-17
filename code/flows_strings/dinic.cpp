@@ -52,6 +52,7 @@ struct Dinic {
   }
 
   ll max_flow(int s, int t) {
+    if (s == t) return 0;
     const ll INF_FLOW = 4e18;
     ll flow = 0;
     while (bfs(s, t)) {

@@ -1,36 +1,36 @@
 \section{Grafi e Alberi}
 
 \algo[BFS]{BFS (Multi-source)}{O(V+E)}{0-based}
-  {Cammini minimi su grafi non pesati e distanza dalla sorgente più vicina.}
-  {\texttt{auto [d, p] = bfs(\{src\}, adj);}. Ricostruzione path verso \texttt{t}: risali \texttt{p[t]} fino a \texttt{-1} e fai \texttt{reverse}. Marca \texttt{dist[v]} al push.}
+  {Trova i cammini minimi su grafi non pesati (o con tutti gli archi di peso $1$), anche partendo contemporaneamente da più sorgenti per sapere la distanza dalla sorgente più vicina.}
+  {Chiama \texttt{auto [d, p] = bfs(\{src\}, adj);}. Per ricostruire il cammino verso un nodo \texttt{t}, risali i padri \texttt{p[t]} fino a \texttt{-1} e inverti il vettore. Ricorda di marcare sempre \texttt{dist[v]} appena inserisci \texttt{v} in coda (non quando lo estrai).}
   {code/graphs/bfs.cpp}
 
-\algo[BFS Griglia]{BFS su Griglia $R \times C$ + Path}{O(RC)}{0-based}
-  {Cammini minimi su griglia 2D con ostacoli e ricostruzione mosse \texttt{UDLR}.}
-  {\texttt{auto res = bfs\_grid(g, sr, sc); int d = res.dist[tr][tc]; string mv = grid\_path(sr, sc, tr, tc, res.from);}.}
+\algo[BFS Griglia]{BFS su Griglia $R \times C$ con Ricostruzione Mosse}{O(RC)}{0-based}
+  {Calcola le distanze minime su una griglia 2D con ostacoli (\texttt{'\#'}) e ricostruisce direttamente la sequenza di mosse \texttt{UDLR}.}
+  {Chiama \texttt{auto res = bfs\_grid(g, sr, sc);}; la distanza fino a \texttt{(tr, tc)} è \texttt{res.dist[tr][tc]} (oppure \texttt{-1} se irraggiungibile) e la stringa delle mosse si ottiene con \texttt{grid\_path(sr, sc, tr, tc, res.from)}.}
   {code/graphs/bfs_grid.cpp}
 
-\algo[Bip/Cicli]{Check Bipartizione \& Ricostruzione Ciclo}{O(V+E)}{0-based}
-  {Test 2-colorabilità (bipartito) e ricerca di un ciclo esplicito su grafi orientati o non orientati.}
-  {\texttt{auto [ok, col] = is\_bipartite(n, adj);}. \texttt{auto c = find\_cycle\_directed(n, adj);} (o \texttt{\_undirected}): ritorna i nodi del ciclo in ordine, vuoto se aciclico.}
+\algo[Bip/Cicli]{Controllo Bipartizione e Ricostruzione Ciclo}{O(V+E)}{0-based}
+  {Verifica se un grafo non orientato è 2-colorabile (bipartito, equivalente a non avere cicli dispari) oppure estrae esplicitamente i nodi di un ciclo in grafi orientati o non orientati.}
+  {\texttt{auto [ok, col] = is\_bipartite(n, adj);} restituisce \texttt{ok = true} e i colori \texttt{0/1}. Per trovare un ciclo chiama \texttt{find\_cycle\_directed(n, adj)} oppure \texttt{find\_cycle\_undirected(n, adj)}: ritorna i nodi del ciclo in ordine, oppure vettore vuoto se il grafo è aciclico.}
   {code/graphs/bipartite_cycle.cpp}
 
-\algo[TopoSort]{Topological Sort (Kahn)}{O(V+E)}{0-based}
-  {Ordinamento topologico di un DAG, ciclo detection su orientati, DP su DAG.}
-  {\texttt{auto ord = topo\_sort(n, adj);}. Se \texttt{(int)ord.size() < n} c'è un ciclo. Ordine lessicografico minimo: sostituisci \texttt{queue<int>} con \texttt{priority\_queue<int, vi, greater<int>>}.}
+\algo[TopoSort]{Ordinamento Topologico (Kahn)}{O(V+E)}{0-based}
+  {Ordina i nodi di un grafo orientato aciclico (DAG) in modo che ogni arco $u \to v$ punti in avanti; serve anche per scoprire se esiste un ciclo e per eseguire una DP su DAG.}
+  {Chiama \texttt{auto ord = topo\_sort(n, adj);}. Se \texttt{(int)ord.size() < n}, il grafo contiene almeno un ciclo e non ha ordinamento topologico. Per ottenere l'ordinamento \textbf{lessicograficamente minimo}, sostituisci \texttt{queue<int>} con una min-heap \texttt{priority\_queue<int, vi, greater<int>>}.}
   {code/graphs/topo_sort.cpp}
 
 \algo[Dijkstra]{Dijkstra (Multi-source)}{O((V+E)\log V)}{0-based}
-  {Cammini minimi con pesi non negativi ($w \ge 0$). Inverti gli archi per distanze \textit{verso} un target.}
-  {\texttt{auto [d, p] = dijkstra(\{src\}, adj);}. Solo $w \ge 0$; usa \texttt{ll}; non togliere \texttt{if (d > dist[u]) continue;}.}
+  {Calcola i cammini minimi su grafi con pesi degli archi non negativi ($w \ge 0$). Se ti servono le distanze da tutti i nodi \textit{verso} un unico target, inverti tutti gli archi e lancia Dijkstra partendo dal target.}
+  {Chiama \texttt{auto [d, p] = dijkstra(\{src\}, adj);}. Non funziona mai con pesi negativi; usa sempre \texttt{ll} per le distanze e non rimuovere il controllo \texttt{if (d > dist[u]) continue;} (altrimenti può andare in TLE).}
   {code/graphs/dijkstra.cpp}
 
 {\trdtext
-\textbf{Dijkstra Multi-state} (es. max $K$ coupon che dimezzano un arco):
+\textbf{Dijkstra Multi-stato} (quando lo stato non è solo il nodo, ad esempio puoi usare fino a $K$ coupon che dimezzano il costo di un arco):
 \begin{lstlisting}[language=C++]
 const ll INF = 4e18;
 vector<vector<ll>> dist(n, vector<ll>(K + 1, INF));
-using St = tuple<ll, int, int>; // {d, u, k}
+using St = tuple<ll, int, int>; // {distanza, nodo, coupon_usati}
 priority_queue<St, vector<St>, greater<St>> pq;
 dist[src][0] = 0; pq.push({0, src, 0});
 while (!pq.empty()) {
@@ -47,32 +47,32 @@ while (!pq.empty()) {
 }
 
 \algo[0-1 BFS]{0-1 BFS}{O(V+E)}{0-based}
-  {Cammini minimi con pesi esclusivamente in $\{0, 1\}$ (più veloce di Dijkstra).}
-  {\texttt{auto d = bfs01(src, adj);}. Peso $0 \to$ \texttt{push\_front}, peso $1 \to$ \texttt{push\_back}.}
+  {Calcola i cammini minimi in tempo lineare quando i pesi degli archi sono esclusivamente $0$ oppure $1$ (molto più veloce di Dijkstra su griglie grandi).}
+  {Chiama \texttt{auto d = bfs01(src, adj);}. L'idea chiave è usare una \texttt{deque}: quando attraversi un arco di peso $0$ inserisci in testa (\texttt{push\_front}), con peso $1$ inserisci in coda (\texttt{push\_back}).}
   {code/graphs/bfs01.cpp}
 
-\algo[Bellman-Ford]{Bellman-Ford (Pesi negativi)}{O(VE)}{0-based}
-  {Cammini minimi con pesi negativi, cicli negativi, sistemi di disequazioni $x_v - x_u \le w$.}
-  {\texttt{auto d = bellman\_ford(n, \{src\}, edges);}. Nodi raggiungibili da cicli negativi finiscono a \texttt{-INF}. Per cercare qualsiasi ciclo negativo passa tutte le sorgenti \texttt{0..n-1}.}
+\algo[Bellman-Ford]{Bellman-Ford (Pesi e Cicli Negativi)}{O(VE)}{0-based}
+  {Calcola i cammini minimi in presenza di archi con peso negativo, individua i nodi che possono ottenere distanza $-\infty$ tramite un ciclo negativo e risolve sistemi di disequazioni del tipo $x_v - x_u \le w$ (ogni disequazione è un arco $u \to v$ di peso $w$).}
+  {Chiama \texttt{auto d = bellman\_ford(n, \{src\}, edges);}. I nodi raggiungibili da un ciclo negativo ricevono \texttt{-INF}. Se vuoi sapere se esiste un ciclo negativo \textit{ovunque} nel grafo (non solo da una sorgente), passa tutte le sorgenti \texttt{0..n-1}.}
   {code/graphs/bellman_ford.cpp}
 
-\algo[Floyd]{Floyd-Warshall (All-Pairs)}{O(V^3)}{0-based}
-  {Cammini minimi tra tutte le coppie ($N \le 500$), anche con pesi/cicli negativi.}
-  {Ciclo \texttt{k} esterno obbligatorio; su multi-archi usa \texttt{d[u][v] = min(d[u][v], w)}. Chiusura transitiva veloce: \texttt{bitset<500> r[500]; if (r[i][k]) r[i] |= r[k];}.}
+\algo[Floyd]{Floyd-Warshall (Tutte le Coppie)}{O(V^3)}{0-based}
+  {Trova le distanze minime tra tutte le coppie di nodi quando $N \le 500$, gestendo anche archi negativi (esiste un ciclo negativo se alla fine qualche diagonale ha \texttt{d[i][i] < 0}).}
+  {Il ciclo esterno deve essere \textbf{sempre} sul nodo intermedio \texttt{k}. Se esistono archi paralleli tra gli stessi nodi, inizializza con \texttt{d[u][v] = min(d[u][v], w)}. Per calcolare solo la raggiungibilità (chiusura transitiva) molto più velocemente, usa \texttt{bitset<500> r[500]; if (r[i][k]) r[i] |= r[k];}.}
   {code/graphs/floyd_warshall.cpp}
 
-\algo[Kruskal]{Kruskal (MST)}{O(E\log E)}{0-based}
-  {Minimum Spanning Tree / Forest su grafo non orientato pesato (usa \texttt{DSU}).}
-  {\texttt{auto [tot, mst] = kruskal(n, edges);}. Connesso $\iff$ \texttt{(int)mst.size() == n - 1}. Max ST: ordina con \texttt{a.w > b.w}.}
+\algo[Kruskal]{Kruskal (Minimum Spanning Tree)}{O(E\log E)}{0-based}
+  {Trova l'albero (o la foresta) di copertura di peso minimo su un grafo non orientato pesato usando la \texttt{DSU}.}
+  {Chiama \texttt{auto [tot, mst] = kruskal(n, edges);}. Il grafo era connesso se e solo se \texttt{(int)mst.size() == n - 1}. Per ottenere l'albero di copertura di peso \textbf{massimo}, ordina gli archi in ordine decrescente (\texttt{a.w > b.w}).}
   {code/graphs/kruskal.cpp}
 
-\algo[Tarjan SCC]{Tarjan SCC}{O(V+E)}{0-based}
-  {Componenti fortemente connesse e DAG di condensazione su grafi orientati.}
-  {\texttt{int k = scc.run();}. \texttt{comp} è in ordine topologico inverso (\texttt{u->v} $\implies$ \texttt{comp[u] >= comp[v]}).}
+\algo[Tarjan SCC]{Tarjan SCC (Componenti Fortemente Connesse)}{O(V+E)}{0-based}
+  {Raggruppa i nodi di un grafo orientato in componenti fortemente connesse (due nodi nella stessa componente possono raggiungersi a vicenda) e permette di comprimere il grafo in un DAG.}
+  {Chiama \texttt{int k = scc.run();}, che restituisce il numero \texttt{k} di componenti e assegna a ogni nodo l'indice \texttt{scc.comp[u]} in \texttt{0..k-1}. Gli indici sono già in ordine topologico \textbf{inverso}: se esiste un arco $u \to v$, allora \texttt{comp[u] >= comp[v]}.}
   {code/graphs/tarjan_scc.cpp}
 
 {\trdtext
-\textbf{Costruire il DAG di condensazione (senza archi duplicati):}
+\textbf{Costruire il DAG di condensazione tra le componenti (senza archi duplicati):}
 \begin{lstlisting}[language=C++]
 vector<vi> dag(k);
 for (int u = 0; u < n; u++)
@@ -86,27 +86,35 @@ for (auto& g : dag) {
 \end{lstlisting}
 }
 
-\algo[2-SAT]{2-SAT}{O(N+M)}{0-based}
-  {Soddisfacibilità di clausole a 2 letterali (ritorna assegnamento o \texttt{false}).}
-  {$A \lor B$: \texttt{add\_or(a,1,b,1)}; $A \implies B$: \texttt{add\_imp(a,1,b,1)}; $A = 1$: \texttt{set\_val(a,1)}; $A \oplus B$: \texttt{add\_or(a,1,b,1); add\_or(a,0,b,0)}; $A = B$: \texttt{add\_imp(a,1,b,1); add\_imp(b,1,a,1)}; max 1 vero: \texttt{at\_most\_one(\{\{x,1\},...\})}.}
+\algo[2-SAT]{2-SAT (Soddisfacibilità di Vincoli Booleani)}{O(N+M)}{0-based}
+  {Usalo quando hai $N$ variabili booleane (vero/falso) legate da vincoli a coppie e vuoi sapere se esiste un assegnamento che li rispetta tutti (e trovarne uno).}
+  {\textbf{Come tradurre ogni vincolo in chiamate:}
+   almeno uno tra $A$ e $B$ vero ($A \lor B$): \texttt{add\_or(a, 1, b, 1)};
+   se $A$ è vero allora anche $B$ ($A \implies B$): \texttt{add\_imp(a, 1, b, 1)};
+   forzare $A$ a vero: \texttt{set\_val(a, 1)} (passa \texttt{0} per falso);
+   devono essere diversi ($A \oplus B$): \texttt{add\_or(a, 1, b, 1); add\_or(a, 0, b, 0)};
+   devono essere uguali ($A = B$): \texttt{add\_imp(a, 1, b, 1); add\_imp(b, 1, a, 1)};
+   al massimo uno vero in una lista: \texttt{at\_most\_one(\{\{x, 1\}, ...\})}.}
   {code/graphs/two_sat.cpp}
 
-\algo[Bridges]{Ponti e Articulation Points}{O(V+E)}{0-based}
-  {Archi ponte e vertici di taglio su grafi non orientati (gestisce archi paralleli).}
-  {\texttt{ba.add\_edge(u, v); ba.run();}. Bridge tree: ignora gli \texttt{id} in \texttt{ba.bridges}, trova componenti \texttt{bcc[u]} e collega \texttt{bcc[u] -- bcc[v]} per ogni ponte.}
+\algo[Bridges]{Ponti e Punti di Articolazione}{O(V+E)}{0-based}
+  {Trova gli archi critici (ponti) e i nodi critici (punti di articolazione) di un grafo non orientato la cui rimozione spezza il grafo in più componenti. Gestisce correttamente anche archi paralleli.}
+  {Inserisci gli archi con \texttt{ba.add\_edge(u, v);} e lancia \texttt{ba.run();}.
+   \textbf{Costruire il Bridge Tree:} ignora gli archi i cui indici sono in \texttt{ba.bridges}, assegna a ogni componente rimasta un id \texttt{bcc[u]}, e poi aggiungi un arco tra \texttt{bcc[u]} e \texttt{bcc[v]} per ogni ponte originale: ottieni un albero (o foresta).}
   {code/graphs/bridges_art.cpp}
 
-\algo[Euler Path]{Cammino / Ciclo Euleriano (Hierholzer)}{O(V+E)}{0-based}
-  {Cammino o ciclo che attraversa ogni arco esattamente una volta (orientato o non orientato).}
-  {\texttt{auto p = euler\_undirected(n, edges);} (o \texttt{euler\_directed}). Ritorna $m+1$ nodi, vuoto se impossibile.}
+\algo[Euler Path]{Cammino e Ciclo Euleriano (Hierholzer)}{O(V+E)}{0-based}
+  {Trova un percorso (o ciclo) che attraversa ogni arco del grafo esattamente una volta, sia su grafi orientati sia su grafi non orientati.}
+  {Chiama \texttt{auto p = euler\_undirected(n, edges);} oppure \texttt{euler\_directed(n, edges)}. Restituisce la sequenza degli $m + 1$ nodi visitati, oppure un vettore vuoto se un cammino euleriano non esiste.}
   {code/graphs/euler_path.cpp}
 
 \algo[Tree Diam]{Diametro di un Albero}{O(N)}{0-based}
-  {Cammino più lungo (e i suoi nodi estremi) su un albero con pesi $\ge 0$.}
-  {\texttt{auto [len, path] = tree\_diameter(adj);}. Per alberi non pesati inserisci archi con peso \texttt{1}.}
+  {Trova il cammino più lungo in un albero con pesi non negativi e restituisce sia la sua lunghezza sia l'elenco dei nodi attraversati.}
+  {Chiama \texttt{auto [len, path] = tree\_diameter(adj);}. Se l'albero non è pesato, inserisci semplicemente ogni arco con peso \texttt{1}. Il centro dell'albero è il nodo a metà di \texttt{path}.}
   {code/graphs/tree_diameter.cpp}
 
-\algo[LCA/Euler]{LCA (Binary Lifting) + Euler Tour}{O(N\log N) / O(\log N)}{0-based}
-  {LCA, distanza su albero, $k$-esimo antenato, linearizzazione sottoalberi su array.}
-  {\texttt{lca.build(root); int w = lca.lca(u, v); int d = lca.dist(u, v);}. Sottoalbero di \texttt{u}: \texttt{[tin[u], tout[u]]}. Somma path \texttt{u<->v} con update su nodo (diff array sul BIT): \texttt{sum(u)+sum(v)-2*sum(lca)+val[lca]} (per pesi sugli archi, sposta sul figlio e togli \texttt{+val[lca]}).}
+\algo[LCA/Euler]{LCA (Binary Lifting) ed Euler Tour}{O(N\log N) / O(\log N)}{0-based}
+  {Calcola il minimo antenato comune (LCA), la distanza tra due nodi, il $k$-esimo antenato di un nodo, e trasforma ogni sottoalbero in un intervallo contiguo su un array (per usare Fenwick o Segment Tree sugli alberi).}
+  {Costruisci con \texttt{lca.build(root);}, poi \texttt{lca.lca(u, v)} e \texttt{lca.dist(u, v)}. Il sottoalbero del nodo \texttt{u} corrisponde all'intervallo contiguo \texttt{[tin[u], tout[u]]}.
+   \textbf{Somma lungo il cammino $u \leftrightarrow v$ con modifiche sui nodi:} usa un Fenwick Tree come difference array aggiungendo \texttt{+delta} in \texttt{tin[u]} e \texttt{-delta} in \texttt{tout[u] + 1}; la somma dalla radice a \texttt{x} è \texttt{bit.sum(tin[x])}, e la somma del cammino è \texttt{sum(u) + sum(v) - 2*sum(lca) + val[lca]} (se i pesi sono sugli archi, sposta il peso di ogni arco sul figlio più profondo e togli \texttt{+ val[lca]}).}
   {code/graphs/lca_euler.cpp}

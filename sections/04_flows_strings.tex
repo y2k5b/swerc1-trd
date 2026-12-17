@@ -1,32 +1,103 @@
 \section{Flussi e Stringhe}
 
-\algo[Dinic]{Dinic (Max Flow / Min Cut)}{O(V^2 E)}{0-based}
-  {Max Flow ($O(E\sqrt{V})$ su reti unitarie/bipartite), Min-Cut, Matching, Project Selection.}
-  {\texttt{Dinic mf(n); mf.add\_edge(u, v, cap); ll f = mf.max\_flow(S, T);}. Non orientato: passa \texttt{rcap = cap}. Flusso usato su un arco: \texttt{cap\_init - e.cap}.}
+\topicbox{Quando Max Flow}{Max Flow \& Min Cut: Quando Usarlo e Come Ragionare}{Guida intuitiva}
+{\trdtext
+\textbf{Che cosa calcola Dinic in parole semplici:}
+immagina una rete di tubi orientati, ciascuno con una portata massima (capacità). Dinic trova la quantità massima di unità che riesci a far arrivare da una sorgente $S$ a un pozzo $T$.
+Per il teorema \textbf{Max Flow = Min Cut}, quello stesso valore è anche la \textbf{somma minima delle capacità degli archi da tagliare} per interrompere ogni percorso da $S$ a $T$.
+
+\vspace{2pt}\textbf{Quando riconoscere un problema di flussi in gara:}
+\begin{itemize}
+  \item \textbf{Dimensioni del grafo:} di solito il numero di nodi è piccolo o medio (fino a $500\text{--}2000$ nodi con capacità grandi), oppure fino a $10^5$ nodi quando tutte le capacità sono $1$ (ad esempio nei grafi bipartiti, dove Dinic gira in $O(E\sqrt{V})$ ed è rapidissimo).
+  \item \textbf{Indizi tipici nel testo:} devi abbinare oggetti di due gruppi rispettando dei limiti; trovare quanti percorsi indipendenti collegano $S$ e $T$; eliminare il numero minimo di archi o nodi per separare due zone; dividere degli elementi in due scelte (A oppure B) pagando penalità se elementi legati fanno scelte diverse; scegliere quali progetti attivare con profitti, costi e prerequisiti; oppure verificare con Binary Search se un certo tempo o carico $X$ è sufficiente a soddisfare tutte le richieste.
+\end{itemize}
+
+\vspace{2pt}\textbf{Come progettare il grafo (due punti di vista):}
+\begin{enumerate}
+  \item \textbf{Punto di vista del Flusso (trasporto e assegnamento):} chiediti che cosa rappresenta \textit{una singola unità che scorre} (una persona, un pacco, un domino, un percorso). La sorgente $S$ genera le unità disponibili, gli archi intermedi impongono chi può andare dove e quante volte, e il pozzo $T$ raccoglie le unità arrivate a destinazione.
+  \item \textbf{Punto di vista del Taglio Minimo (scelta binaria):} dopo aver tagliato gli archi del taglio minimo, i nodi si dividono in due gruppi: i nodi ancora raggiungibili da $S$ (\texttt{left\_of\_min\_cut(u) == true}) e tutti gli altri (lato $T$). Ogni volta che aggiungi un arco diretto $u \to v$ di capacità $c$, stai dicendo al modello: \textit{``se $u$ finisce nel gruppo $S$ e $v$ finisce nel gruppo $T$, questo arco collega i due lati e quindi sono costretto a tagliarlo pagando $c$''}. Se metti capacità $\infty$, stai rendendo quella combinazione \textbf{impossibile} (cioè se $u$ sta in $S$, allora anche $v$ deve stare in $S$).
+\end{enumerate}
+}
+
+\algo[Dinic]{Dinic (Max Flow / Min Cut)}{O(V^2 E)\; / \;O(E\sqrt{V})}{0-based}
+  {Calcola il flusso massimo (e quindi il taglio minimo) da un nodo sorgente \texttt{S} a un nodo pozzo \texttt{T} su un grafo con capacità intere non negative.}
+  {Crea la rete con \texttt{Dinic mf(n);} (dove \texttt{n} include anche i nodi ausiliari \texttt{S} e \texttt{T}), aggiungi gli archi con \texttt{mf.add\_edge(u, v, cap);} e lancia \texttt{ll ans = mf.max\_flow(S, T);}. Se un arco è non orientato, passa \texttt{rcap = cap} in un unico \texttt{add\_edge}.
+   \textbf{Errori frequenti da evitare:} (1) per rappresentare $\infty$ usa \texttt{1e15} (maggiore della somma delle capacità reali, ma abbastanza piccolo da non andare in overflow); (2) \textbf{ricrea da zero \texttt{Dinic}} tra un testcase e l'altro e ad ogni passo di Binary Search, perché il codice modifica le capacità residue sul posto; (3) per sapere quanto flusso è passato su un arco specifico, salva il suo indice \texttt{int id = mf.adj[u].size();} prima di chiamare \texttt{add\_edge}: alla fine il flusso usato è \texttt{cap\_iniziale - mf.adj[u][id].cap}.}
   {code/flows_strings/dinic.cpp}
 
-\topicbox{Flow Playbook}{Playbook Modellazione Flussi (con Dinic)}{Riduzioni}
+\topicbox{Flow Playbook}{Come Modellare il Grafo: 7 Schemi Pronti per la Gara}{Modelli}
 {\trdtext
+\textbf{1. Abbinamento Bipartito (Matching) e Assegnamenti con Capacità}
 \begin{itemize}
-  \item \textbf{Bipartite Matching ($L, R$):} $S \to l$ (1), $l \to r$ (1), $r \to T$ (1). Arco $l \to r$ nel matching $\iff$ \texttt{e.cap == 0}.
-  \item \textbf{Min-Cut $(A, B)$:} lato $S$ dato da \texttt{mf.left\_of\_min\_cut(u)}; archi tagliati: $u \to v$ con \texttt{left(u) \&\& !left(v)}.
-  \item \textbf{Project Selection:} profitto $w_i > 0 \implies S \to i$ (cap $w_i$); costo $w_i < 0 \implies i \to T$ (cap $-w_i$); dipendenza ``$u$ richiede $v$'' $\implies u \to v$ (cap $\infty$). Max profitto $= \sum_{w_i>0} w_i - \text{max\_flow}(S, T)$; scelti: \texttt{left\_of\_min\_cut(i)}.
-  \item \textbf{Vertex Splitting (cap $c(u)$ sui nodi):} $u_{\text{in}}=2u \to u_{\text{out}}=2u+1$ (cap $c(u)$, oppure $1$ per vertex-disjoint paths); ogni arco $u \to v$ diventa $u_{\text{out}} \to v_{\text{in}}$ (cap $\infty$).
-  \item \textbf{Lower Bounds $[l_e, r_e]$ su $u \to v$:} arco $u \to v$ (cap $r_e - l_e$), \texttt{bal[v] += l\_e; bal[u] -= l\_e;}; poi $S' \to i$ (cap \texttt{bal[i]} se $>0$), $i \to T'$ (cap \texttt{-bal[i]} se $<0$), $T \to S$ (cap $\infty$). Fattibile $\iff$ \texttt{max\_flow(S', T') == sum(bal > 0)}.
+  \item \textit{Quando si usa:} hai due insiemi di oggetti (chiamiamoli sinistra $L$ e destra $R$, come persone e lavori, o celle bianche e nere di una scacchiera) e vuoi creare il massimo numero di coppie compatibili.
+  \item \textit{Come costruire il grafo:} crea una sorgente $S$ e un pozzo $T$. Collega $S$ a ogni elemento $l \in L$ con capacità $1$ (oppure capacità $c_l$ se l'elemento $l$ può partecipare fino a $c_l$ abbinamenti). Per ogni coppia compatibile aggiungi l'arco $l \to r$ con capacità $1$. Infine collega ogni $r \in R$ al pozzo $T$ con capacità $1$ (o capacità $c_r$).
+  \item \textit{Come leggere la risposta:} \texttt{max\_flow(S, T)} è il massimo numero di abbinamenti. Per ricostruire quali coppie sono state scelte, guarda gli archi $l \to r$ (ignorando l'arco inverso verso $S$): la coppia è scelta se la capacità residua \texttt{e.cap} è diventata \texttt{0}.
+  \item \textit{Bonus (Teorema di K\H{o}nig):} su un grafo bipartito, la dimensione del minimo Vertex Cover (minimi nodi che toccano tutti gli archi) è uguale al massimo Matching $M$. I nodi del Vertex Cover sono tutti gli $l \in L$ con \texttt{left\_of\_min\_cut(l) == false} insieme a tutti gli $r \in R$ con \texttt{left\_of\_min\_cut(r) == true}. Tutti gli altri nodi formano il massimo Independent Set (taglia $V - M$).
+\end{itemize}
+
+\vspace{2pt}\textbf{2. Percorsi Indipendenti (Disgiunti) e Sconnessione Minima}
+\begin{itemize}
+  \item \textit{Percorsi che non condividono archi:} vuoi sapere quanti percorsi distinti vanno da $s$ a $t$ senza mai usare due volte lo stesso arco (che coincide anche col numero minimo di archi da eliminare per sconnettere $s$ da $t$). Dai capacità $1$ a ogni arco (se il grafo è non orientato usa \texttt{add\_edge(u, v, 1, 1)}) e calcola \texttt{max\_flow(s, t)}.
+  \item \textit{Percorsi che non condividono nodi (o nodi con capacità massima $c(u)$):} un flusso limita solo gli archi, non i nodi. Per mettere un limite sul nodo $u$, sdoppialo in due nodi: un ingresso $u_{\text{in}} = 2u$ e un'uscita $u_{\text{out}} = 2u+1$, collegati dall'arco interno $u_{\text{in}} \to u_{\text{out}}$ con capacità $1$ (oppure $c(u)$; metti $\infty$ sui nodi $s$ e $t$). Ogni arco originale $u \to v$ diventa $u_{\text{out}} \to v_{\text{in}}$ con capacità $\infty$. Il numero massimo di percorsi è \texttt{max\_flow(s\_out, t\_in)}.
+  \item \textit{Quali archi formano il taglio minimo:} dopo \texttt{max\_flow(S, T)}, sono esattamente gli archi originali $u \to v$ per cui $u$ è ancora raggiungibile da $S$ (\texttt{left\_of\_min\_cut(u)}) mentre $v$ non lo è (\texttt{!left\_of\_min\_cut(v)}).
+\end{itemize}
+
+\vspace{2pt}\textbf{3. Scelta Binaria (Opzione A oppure B) con Penalità tra Coppie}
+\begin{itemize}
+  \item \textit{Quando si usa:} ogni elemento $i$ deve fare una scelta binaria (es. squadra A vs B, tenere vs scartare, colore 0 vs 1). Scegliere A costa $a_i$, scegliere B costa $b_i$; inoltre paghi una penalità $p$ se l'elemento $u$ sceglie A mentre $v$ sceglie B. Vuoi minimizzare il costo totale.
+  \item \textit{Come costruire il grafo (e perché funziona):} decidi che i nodi sul lato $S$ scelgono A e i nodi sul lato $T$ scelgono B. Poiché dopo il taglio non può esistere nessun percorso da $S$ a $T$, per ogni nodo $i$ dovrai tagliare uno dei due archi che lo collegano a $S$ e $T$:
+    aggiungi l'arco $i \to T$ con capacità $a_i$ (se $i$ sta sul lato $S$, cioè sceglie A, sei costretto a tagliare $i \to T$ e paghi $a_i$), e l'arco $S \to i$ con capacità $b_i$ (se $i$ sta sul lato $T$, cioè sceglie B, tagli $S \to i$ e paghi $b_i$).
+    Per la penalità $p$ quando $u$ sceglie A e $v$ sceglie B, aggiungi l'arco $u \to v$ con capacità $p$ (se la penalità vale in entrambi i versi aggiungi anche $v \to u$ con capacità $p$).
+  \item \textit{Come leggere la risposta:} il costo minimo è \texttt{max\_flow(S, T)}. L'elemento $i$ sceglie A se \texttt{mf.left\_of\_min\_cut(i)} è vero, altrimenti sceglie B.
+\end{itemize}
+
+\vspace{2pt}\textbf{4. Project Selection (Profitti, Costi e Prerequisiti)}
+\begin{itemize}
+  \item \textit{Quando si usa:} devi scegliere quali progetti/oggetti attivare per massimizzare il guadagno netto. Ogni elemento ha un profitto $w_i > 0$ oppure un costo $w_i < 0$, e ci sono vincoli del tipo ``se attivi il progetto $u$, sei obbligato ad attivare anche $v$'' (es. comprare una macchina necessaria per quel progetto).
+  \item \textit{Come costruire il grafo:} immagina di incassare in anticipo tutti i profitti positivi (somma $P_{\text{pos}} = \sum_{w_i > 0} w_i$) e poi usare il taglio minimo per pagare il minimo possibile tra ``profitti a cui rinunci'' e ``costi che decidi di sostenere''. I nodi sul lato $S$ sono i progetti attivati:
+    per ogni $w_i > 0$ aggiungi $S \to i$ con capacità $w_i$ (se non attivi $i$, tagli l'arco e perdi quel profitto);
+    per ogni $w_i < 0$ aggiungi $i \to T$ con capacità $-w_i$ (se attivi $i$, tagli l'arco e paghi quel costo);
+    per ogni prerequisito ``$u$ richiede $v$'' aggiungi $u \to v$ con capacità $\infty$ (impedisce di attivare $u$ senza attivare $v$).
+  \item \textit{Come leggere la risposta:} il guadagno massimo è $P_{\text{pos}} - \text{max\_flow}(S, T)$, e i progetti attivati sono i nodi $i$ con \texttt{mf.left\_of\_min\_cut(i) == true}.
+\end{itemize}
+
+\vspace{2pt}\textbf{5. Coprire tutti i nodi di un DAG con il Minimo Numero di Percorsi}
+\begin{itemize}
+  \item \textit{Quando si usa:} hai un grafo orientato senza cicli (DAG), ad esempio incarichi ordinati nel tempo, e vuoi trovare il numero minimo di persone/veicoli per visitare tutti gli $N$ nodi una sola volta ciascuno.
+  \item \textit{Come costruire il grafo:} crea un grafo bipartito sdoppiando ogni nodo $u$ in un nodo a sinistra ($u_{\text{out}}$) e uno a destra ($u_{\text{in}}$). Per ogni arco $u \to v$ del DAG aggiungi l'arco $u_{\text{out}} \to v_{\text{in}}$ con capacità $1$. Ogni abbinamento trovato nel bipartito corrisponde a unire due percorsi in uno solo.
+  \item \textit{Risposta:} il numero minimo di percorsi è $N - \text{max\_flow}(S, T)$. Se i percorsi possono passare più volte sullo stesso nodo, calcola prima tutti i nodi raggiungibili da ciascun nodo (chiusura transitiva) e usa quelli come archi del bipartito.
+\end{itemize}
+
+\vspace{2pt}\textbf{6. Tecniche Combinate Molto Frequenti in Gara}
+\begin{itemize}
+  \item \textbf{Più sorgenti o più pozzi:} se le unità possono partire da più nodi $s_i$ (ciascuno con disponibilità $c_i$) o arrivare a più nodi $t_j$ (con richiesta $d_j$), crea una sola super-sorgente $S$ collegata a ogni $s_i$ con capacità $c_i$ e collega ogni $t_j$ a un solo super-pozzo $T$ con capacità $d_j$.
+  \item \textbf{Binary Search sulla risposta + Dinic:} quando il problema chiede ``qual è il tempo minimo (o il carico massimo minimo) $X$ affinché tutti riescano a finire?'', fai Binary Search su $X$. Per testare un candidato $X$, costruisci la rete includendo solo gli archi o le capacità valide entro $X$ e verifica se \texttt{max\_flow(S, T)} raggiunge tutta la domanda richiesta.
+  \item \textbf{Griglie 2D come grafi bipartiti:} su una griglia dove le mosse sono solo su/giù/destra/sinistra, colora le celle a scacchiera usando \texttt{(r + c) \% 2}. Ogni cella pari tocca solo celle dispari: puoi quindi mettere le celle pari a sinistra ($L$) e le dispari a destra ($R$) per applicare subito Bipartite Matching, Vertex Cover o Independent Set!
+\end{itemize}
+
+\vspace{2pt}\textbf{7. Flusso con Limiti Inferiori $[l_e, r_e]$ (Domanda Minima sugli Archi)}
+\begin{itemize}
+  \item \textit{Quando si usa:} ogni arco $u \to v$ deve trasportare almeno $l_e$ unità e al massimo $r_e$ unità (es. rispettare somme minime e massime per righe/colonne o compiti obbligatori).
+  \item \textit{Come costruire il grafo:} immagina di forzare subito il passaggio di $l_e$ unità su ogni arco. Resta quindi una capacità libera $r_e - l_e$ su $u \to v$, mentre il nodo $v$ riceve $l_e$ unità in più (\texttt{bal[v] += l\_e}) e il nodo $u$ ne cede $l_e$ (\texttt{bal[u] -= l\_e}). Per riequilibrare tutti i nodi, crea due nodi ausiliari $S'$ e $T'$: per ogni nodo con \texttt{bal[i] > 0} aggiungi $S' \to i$ con capacità \texttt{bal[i]}; per ogni nodo con \texttt{bal[i] < 0} aggiungi $i \to T'$ con capacità \texttt{-bal[i]}. Se il grafo aveva una sorgente $S$ e un pozzo $T$ originali, aggiungi anche l'arco di ritorno $T \to S$ con capacità $\infty$.
+  \item \textit{Come leggere la risposta:} esiste una soluzione valida se e solo se \texttt{max\_flow(S', T')} è uguale alla somma di tutti i \texttt{bal[i] > 0}. Il flusso reale su ciascun arco è $l_e$ più il flusso passato sulla sua parte residua. Se oltre alla fattibilità vuoi il \textbf{flusso massimo} da $S$ a $T$: salva \texttt{f0} = flusso passato su $T \to S$ (uguale alla capacità dell'arco inverso $S \to T$), azzera la capacità di $T \to S$ e del suo inverso, e somma \texttt{f0 + mf.max\_flow(S, T)}.
 \end{itemize}
 }
 
 \algo[RollingHash]{Double Rolling Hash}{O(N) / O(1)}{0-based}
-  {Confronto sottostringhe in $O(1)$ (palindromi, LCP in $O(\log N)$, concatenazione).}
-  {\texttt{DoubleHash h(s); auto x = h.get(l, r);} (\texttt{0 <= l <= r < n}). Palindromo: \texttt{h.get(l, r) == hr.get(n-1-r, n-1-l)} con \texttt{hr} su \texttt{rev(s)}. Chiave \texttt{uint64\_t}: \texttt{((uint64\_t)x1 << 32) | x2}. Concatenazione $A+B$: \texttt{(H(A)*p[|B|] + H(B)) \% M}.}
+  {Permette di confrontare due sottostringhe qualsiasi in tempo costante (con doppio modulo per evitare collisioni).}
+  {Costruisci con \texttt{DoubleHash h(s);} e ottieni la coppia hash di \texttt{s[l..r]} (inclusivo) con \texttt{h.get(l, r)}.
+   \textbf{Applicazioni tipiche:} per testare se \texttt{s[l..r]} è palindroma, costruisci anche \texttt{hr} sulla stringa invertita e verifica \texttt{h.get(l, r) == hr.get(n-1-r, n-1-l)}. Per calcolare il prefisso comune più lungo (LCP) tra due posizioni usa Binary Search sulla lunghezza in $O(\log N)$. Per usare l'hash come chiave in una mappa, impacchettalo in un intero a 64 bit: \texttt{((uint64\_t)x1 << 32) | x2}. L'hash della concatenazione $A+B$ è \texttt{(H(A) * p[|B|] + H(B)) \% M}.}
   {code/flows_strings/rolling_hash.cpp}
 
 \algo[KMP / Z]{KMP \& Z-function}{O(N)}{0-based}
-  {Pattern matching lineare, periodo minimo di una stringa, tutti i bordi (prefissi = suffissi).}
-  {Occorrenze: \texttt{z = z\_function(pat + '\#' + txt)}, match a \texttt{i} $\iff$ \texttt{z[|pat|+1+i] == |pat|} (\texttt{'\#'} assente). Periodo minimo: \texttt{p = n - pi[n-1]} (esatto se \texttt{n \% p == 0}, altrimenti \texttt{n}). Bordi: \texttt{for (int k = pi[n-1]; k > 0; k = pi[k-1])}.}
+  {Cerca tutte le occorrenze di un pattern in un testo in tempo lineare, trova il periodo minimo di una stringa e tutti i prefissi che sono anche suffissi (bordi).}
+  {\textbf{Cercare \texttt{pat} dentro \texttt{txt}:} calcola \texttt{z = z\_function(pat + '\#' + txt)} usando un separatore \texttt{'\#'} che non appare mai nelle stringhe; c'è un match alla posizione \texttt{i} del testo quando \texttt{z[|pat| + 1 + i] == |pat|}.
+   \textbf{Periodo minimo di \texttt{s}:} usando \texttt{pi = prefix\_function(s)}, il candidato è \texttt{p = n - pi[n-1]}; la stringa è la ripetizione esatta di un blocco lungo \texttt{p} solo se \texttt{n \% p == 0} (altrimenti il periodo è \texttt{n}).
+   \textbf{Tutti i bordi (prefissi = suffissi):} scorri all'indietro con \texttt{for (int k = pi[n-1]; k > 0; k = pi[k-1])}.}
   {code/flows_strings/kmp_z.cpp}
 
 \algo[Trie]{Trie (Stringhe) \& Binary XOR Trie}{O(|S|) / O(\log A)}{0-based}
-  {Conteggio prefissi/parole su alfabeto \texttt{a..z}; massimo XOR con un insieme dinamico di interi.}
-  {\texttt{Trie tr; tr.add(s, +1); tr.count\_pref(p);}. \texttt{XorTrie xt; xt.add(x, +1); ll best = xt.max\_xor(q);} (cambia \texttt{BITS=60} per \texttt{ll}; \texttt{max\_xor} richiede trie non vuoto).}
+  {Gestisce un insieme dinamico di stringhe (\texttt{a..z}) per contare parole o prefissi; la versione binaria trova velocemente il massimo XOR tra una query e un insieme di interi.}
+  {\textbf{Stringhe:} \texttt{Trie tr; tr.add(s, +1);} inserisce una parola (passa \texttt{-1} per rimuoverla), \texttt{tr.count\_pref(p)} conta quante parole iniziano con \texttt{p}.
+   \textbf{XOR massimo:} \texttt{XorTrie xt; xt.add(x, +1); ll best = xt.max\_xor(q);}. Per numeri a 64 bit cambia \texttt{BITS = 60}; chiama \texttt{max\_xor} solo quando il trie contiene almeno un elemento.}
   {code/flows_strings/trie.cpp}

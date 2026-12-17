@@ -7,7 +7,30 @@ ll first_true(ll lo, ll hi, F ok) {
     if (ok(mid)) { ans = mid; hi = mid - 1; }
     else lo = mid + 1;
   }
-  return ans;
+  return ans; // hi + 1 se nessun x soddisfa ok
+}
+
+// Ultimo x in [lo, hi] con ok(x) == true
+template <class F>
+ll last_true(ll lo, ll hi, F ok) {
+  ll ans = lo - 1;
+  while (lo <= hi) {
+    ll mid = lo + (hi - lo) / 2;
+    if (ok(mid)) { ans = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  return ans; // lo - 1 se nessun x soddisfa ok
+}
+
+// Binary Search su double (100 iterazioni fisse = zero problemi EPS)
+template <class F>
+double bs_double(double lo, double hi, F ok) {
+  for (int it = 0; it < 100; it++) {
+    double mid = 0.5 * (lo + hi);
+    if (ok(mid)) hi = mid; // per first_true; inverti per last_true
+    else lo = mid;
+  }
+  return hi;
 }
 
 // Ternary Search su interi: argmin di f unimodale su [lo, hi]

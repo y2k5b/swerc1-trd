@@ -1,0 +1,114 @@
+\section{Probabilità, Statistica e Monte Carlo}
+
+\topicbox{Probabilità}{Fondamenti di Probabilità e Teorema di Bayes}{Regole base}
+{\trdtext
+\begin{itemize}
+  \item \textbf{Unione di due eventi:} la probabilità che accada almeno uno tra $A$ e $B$ è $P(A \cup B) = P(A) + P(B) - P(A \cap B)$. Se $A$ e $B$ non possono accadere insieme (disgiunti), si sommano direttamente: $P(A \cup B) = P(A) + P(B)$.
+  \item \textbf{Trucco del complemento (``almeno uno''):} calcolare direttamente ``almeno un successo'' è quasi sempre scomodo; conviene invece calcolare la probabilità che \textit{non ne avvenga nessuno} e sottrarla da $1$: $P(\text{almeno 1}) = 1 - P(\text{nessuno})$.
+  \item \textbf{Probabilità condizionata e indipendenza:} la probabilità che accada $A$ sapendo che $B$ è già accaduto è $P(A \mid B) = \frac{P(A \cap B)}{P(B)}$. Due eventi sono indipendenti quando il verificarsi dell'uno non cambia la probabilità dell'altro, cioè $P(A \cap B) = P(A) \cdot P(B)$.
+  \item \textbf{Legge della probabilità totale:} se dividi tutte le possibilità in casi mutualmente esclusivi $B_1, B_2, \dots, B_k$, allora $P(A) = \sum_i P(A \mid B_i)\, P(B_i)$.
+  \item \textbf{Teorema di Bayes (invertire causa ed effetto):} se osservi l'esito $A$ e vuoi sapere quanto è probabile che provenisse dal caso $B_i$:
+    $$P(B_i \mid A) = \frac{P(A \mid B_i)\, P(B_i)}{\sum_j P(A \mid B_j)\, P(B_j)}$$
+  \item \textbf{Union Bound (limite superiore agli errori):} la probabilità che fallisca \textit{almeno uno} tra $T$ casi è al massimo la somma delle singole probabilità di fallimento: $P(\text{almeno 1 errore}) \le \sum_{i=1}^T P(\text{errore}_i)$. Fondamentale per stimare la sicurezza di un algoritmo randomizzato su $T$ testcase.
+\end{itemize}
+}
+
+\topicbox{Valore Atteso}{Valore Atteso (EV), Varianza e DP Probabilistica}{Guida pratica}
+{\trdtext
+\begin{itemize}
+  \item \textbf{Linearità del Valore Atteso (lo strumento più potente in gara!):}
+    $$E[aX + bY] = a\,E[X] + b\,E[Y]$$
+    Questa formula vale \textbf{SEMPRE}, anche quando $X$ e $Y$ sono fortemente dipendenti tra loro! Non serve mai dimostrare l'indipendenza per spezzare una somma in valori attesi più semplici.
+  \item \textbf{Tecnica delle variabili indicatrici:} se il problema chiede il valore atteso di un conteggio (quante coppie, quanti nodi, quanti eventi avvengono), spezza il totale in somma di variabili $I_i \in \{0, 1\}$ che valgono $1$ se l'evento $i$-esimo avviene e $0$ altrimenti. Poiché $E[I_i] = P(\text{evento } i)$, ottieni subito $E[X] = \sum_i P(\text{evento } i)$.
+    \textit{Esempio:} in una permutazione casuale di $n$ elementi, ogni elemento ha probabilità $\frac{1}{n}$ di finire al proprio posto; quindi il numero atteso di punti fissi è $\sum_{i=1}^n \frac{1}{n} = 1$.
+  \item \textbf{Formula Tail Sum (per valori interi $X \ge 0$):}
+    $$E[X] = \sum_{k=1}^{\infty} P(X \ge k)$$
+    \textit{Quando usarla:} è utilissima quando devi trovare il valore atteso del \textbf{massimo} o del \textbf{minimo} di più variabili casuali! Ad esempio, se estrai $k$ numeri uniformi in $\{1..M\}$ e vuoi $E[\max]$, la probabilità che il massimo sia almeno $t$ è $1 - \bigl(\frac{t-1}{M}\bigr)^k$ (cioè non sono tutti $\le t-1$), e ti basta sommare per $t = 1..M$.
+  \item \textbf{Varianza e valore atteso del quadrato $E[X^2]$:}
+    la varianza misura la dispersione attorno alla media: $\text{Var}(X) = E[X^2] - (E[X])^2$, e moltiplicando per una costante vale $\text{Var}(aX + b) = a^2\text{Var}(X)$.
+    Solo se $X$ e $Y$ sono \textbf{indipendenti} vale $E[XY] = E[X]E[Y]$ e $\text{Var}(X+Y) = \text{Var}(X) + \text{Var}(Y)$.
+    Se invece $X = \sum I_i$ è somma di indicatrici \textbf{dipendenti} e il problema chiede $E[X^2]$, espandi il quadrato (usando $I_i^2 = I_i$):
+    $$E[X^2] = \sum_i P(I_i = 1) + 2\sum_{i < j} P(I_i = 1 \text{ e } I_j = 1)$$
+  \item \textbf{DP su Valore Atteso (senza cicli):} procedi \textbf{all'indietro} dagli stati finali (dove il costo residuo atteso è $E[\text{fine}] = 0$). Lo stato corrente vale il costo del passo più la media pesata degli stati successivi:
+    $$E[s] = \text{costo}(s) + \sum_{t} p_{s \to t}\, E[t]$$
+  \item \textbf{Eliminare un auto-ciclo (quando una mossa ti lascia nello stesso stato $s$):}
+    se da $s$ paghi un costo $c$ e con probabilità $p_{\text{self}}$ resti fermo in $s$, porta $p_{\text{self}} E[s]$ a sinistra e dividi per $1 - p_{\text{self}}$:
+    $$E[s] = \frac{c + \sum_{t \ne s} p_t E[t]}{1 - p_{\text{self}}}$$
+  \item \textbf{Cicli generali tra più stati:} se puoi tornare in stati precedenti (non solo auto-cicli), non puoi fare una semplice DP. Scrivi un'equazione lineare per ogni stato: $E[s] - \sum_t p_{s\to t} E[t] = \text{costo}(s)$ (con $E[\text{fine}] = 0$) e risolvi il sistema con l'\textbf{Eliminazione di Gauss} (Sezione~5) in $O(N^3)$.
+  \item \textbf{Valore atteso modulo un primo $M$:} i problemi spesso chiedono la risposta come frazione $p/q \bmod M$. Fai esattamente gli stessi conti reali usando \texttt{Mint} (Sezione~5): ogni divisione per $q$ diventa automaticamente una moltiplicazione per l'inverso modulare $q^{-1} \bmod M$.
+\end{itemize}
+}
+
+\topicbox{Distribuzioni}{Distribuzioni Principali e Statistica Utile in Gara}{Prontuario}
+{\trdtext
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Distribuzione} & \textbf{Quando appare / Formula} & \textbf{Media \textbar\ Varianza} \\
+\midrule
+Bernoulli($p$) & Singola prova: 1 con prob. $p$, 0 con $1-p$ & $p$ \textbar\ $p(1-p)$ \\
+Binomiale($n,p$) & Numero di successi in $n$ prove indipendenti: $\binom{n}{k}p^k(1-p)^{n-k}$ & $np$ \textbar\ $np(1-p)$ \\
+Geometrica($p$) & Numero di prove fino al primo successo (incluso) & $\frac{1}{p}$ \textbar\ $\frac{1-p}{p^2}$ \\
+Ipergeom.($N,M,k$) & Estrai $k$ elementi \textit{senza} rimpiazzo da $N$ con $M$ buoni & $k\frac{M}{N}$ \\
+Uniforme $\{a..b\}$ & Intero scelto uniformemente tra $a$ e $b$ & $\frac{a+b}{2}$ \\
+Uniforme $[a,b]$ & Reale scelto uniformemente in $[a,b]$ & $\frac{a+b}{2}$ \textbar\ $\frac{(b-a)^2}{12}$ \\
+Coupon ($N$ tipi) & Estrazioni medie per collezionare tutti gli $N$ tipi & $N H_N \approx N(\ln N + 0.58)$ \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}\textbf{Quale punto $c$ minimizza la distanza da un insieme di numeri $x_1, \dots, x_n$:}
+\begin{itemize}
+  \item \textbf{Media} $\mu = \frac{1}{n}\sum x_i$: minimizza la somma dei quadrati delle distanze $\sum (x_i - c)^2$ (distanza $L_2$).
+  \item \textbf{Mediana} (elemento centrale dopo il \texttt{sort}): minimizza la somma delle distanze assolute $\sum |x_i - c|$ (distanza $L_1$, classica nei problemi su una retta).
+  \item \textbf{Punto medio tra minimo e massimo} $\frac{\min + \max}{2}$: minimizza la distanza massima $\max_i |x_i - c|$ (distanza $L_\infty$).
+  \item \textbf{Disuguaglianze di concentrazione:} \textbf{Markov} (per $X \ge 0$): $P(X \ge a) \le \frac{E[X]}{a}$; \textbf{Chebyshev}: $P(|X-\mu| \ge k\sigma) \le \frac{1}{k^2}$.
+\end{itemize}
+}
+
+\topicbox{Monte Carlo}{Tecnica Monte Carlo: Probabilità di Successo e Budget Temporale}{Randomizzato}
+{\trdtext
+\textbf{Situazione tipica:} hai un insieme di $n$ casi possibili equiprobabili e sai che almeno $m$ di questi sono ``buoni'' (cioè ti fanno trovare o verificare la soluzione). Ogni singolo tentativo casuale uniforme ha quindi probabilità di successo $p = \frac{m}{n}$ (se c'è un solo caso buono, $p = \frac{1}{n}$). Se provi $k$ casi con distribuzione uniforme:
+
+\begin{itemize}
+  \item \textbf{Con reinserimento} (a ogni iterazione estrai un indice casuale con \texttt{rand\_int(0, n-1)}): ogni tentativo fallisce con probabilità $1 - p$, quindi $k$ tentativi indipendenti falliscono tutti con probabilità $P_{\text{fail}} = (1 - p)^k \le e^{-kp}$. La probabilità di avere \textbf{almeno un successo} è:
+    \begin{align*}
+      P(\text{successo}) &= 1 - (1 - p)^k = 1 - \Bigl(1 - \frac{m}{n}\Bigr)^k \\
+      &\approx 1 - e^{-kp} = 1 - e^{-km/n}
+    \end{align*}
+  \item \textbf{Senza reinserimento} (fai \texttt{shuffle} e provi i primi $k$ casi distinti, con $k \le n$): non rischi di riprovare lo stesso caso due volte, quindi la probabilità di successo è sempre leggermente più alta:
+    $$P(\text{successo}) = 1 - \frac{\binom{n-m}{k}}{\binom{n}{k}} = 1 - \prod_{i=0}^{k-1}\Bigl(1 - \frac{m}{n-i}\Bigr)$$
+    In particolare, se esiste un solo caso buono ($m = 1$), la probabilità è esattamente $\frac{k}{n}$.
+  \item \textbf{Quanti tentativi $k$ servono per avere un errore inferiore a $\varepsilon$?}
+    Imponi $e^{-kp} \le \varepsilon$, da cui ricavi subito $k \ge \frac{\ln(1/\varepsilon)}{p}$.
+    Se il problema ha $T$ testcase indipendenti e vuoi che l'errore complessivo sull'intera esecuzione sia al più $\varepsilon$ (per Union Bound), usa $k \ge \frac{\ln(T/\varepsilon)}{p}$.
+\end{itemize}
+
+\vspace{1pt}\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lrrX@{}}
+\toprule
+\textbf{Prob. $p = m/n$} & \textbf{$k$ ($\varepsilon=10^{-6}$)} & \textbf{$k$ ($\varepsilon=10^{-9}$)} & \textbf{Regola rapida: $k = c \cdot \frac{n}{m}$ ($P_{\text{fail}} \approx e^{-c}$)} \\
+\midrule
+$1/2$ & $20$ & $30$ & $c = 1 \to 63.2\%$ successo \\
+$1/4$ & $56$ & $83$ & $c = 3 \to 95.0\%$ successo \\
+$1/10$ & $138$ & $208$ & $c = 5 \to 99.3\%$ successo \\
+$1/100$ & $1382$ & $2073$ & $c = 10 \to 99.995\%$ successo \\
+$p$ qualsiasi & $\lceil 13.8/p \rceil$ & $\lceil 20.7/p \rceil$ & $c = 20 \to 1 - 2\cdot 10^{-9}$ \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}\begin{itemize}
+  \item \textbf{Paradosso dei Compleanni (rischio collisioni negli hash):} se inserisci $k$ elementi in $n$ bucket equiprobabili, la probabilità di avere almeno una collisione è circa $1 - e^{-\frac{k(k-1)}{2n}}$ (raggiunge il $50\%$ già a $k \approx 1.18\sqrt{n}$). Ecco perché un singolo modulo da $10^9$ collide facilmente a $k \sim 5\cdot 10^4$, mentre il Double Hash ($n \approx 10^{18}$) resta sicuro fino a $k \sim 10^6$.
+  \item \textbf{Due usi classici in gara:}
+    (1) \textit{Elemento o retta maggioritaria:} se una risposta copre almeno una frazione $\alpha$ degli elementi (es. metà dei punti stanno sulla stessa retta), scegli 1 (o 2) elementi a caso (probabilità di centrarla $\alpha$ oppure $\alpha^2$), verifica in $O(N)$ e ripeti $k$ volte;
+    (2) \textit{Verifica prodotto di matrici $AB = C$ in $O(N^2)$ (Freivalds):} genera un vettore casuale $r \in \{0,1\}^N$ e controlla se $A(Br) = Cr$; se $AB \ne C$ hai almeno il $50\%$ di accorgertene a ogni prova, quindi 30 prove danno errore $< 10^{-9}$.
+  \item \textbf{Loop a budget temporale (``ho $t$ secondi, provo finché ho tempo''):} invece di fissare un $k$ piccolo, usa \texttt{Timer} (definito in Sezione~1 con \texttt{chrono::steady\_clock}) e ferma il ciclo poco prima del Time Limit (lascia $0.25\text{--}0.35$ secondi di margine, ad esempio \texttt{1.7s} su un TL di \texttt{2.0s}). Controlla l'orologio solo ogni 256 o 1024 iterazioni (\texttt{(it \& 255) == 0}) per non sprecare CPU in chiamate di sistema.
+\end{itemize}
+\begin{lstlisting}[language=C++]
+Timer tm; // definito in C++ Utils (Sez. 1)
+for (int it = 0; ; it++) {
+  if ((it & 255) == 0 && tm.elapsed() > 1.7) break;
+  int idx = (int)rand_int(0, n - 1); // scelta uniforme
+  // testa il candidato e aggiorna la migliore soluzione trovata
+}
+\end{lstlisting}
+}

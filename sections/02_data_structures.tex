@@ -1,22 +1,22 @@
 \section{Strutture Dati}
 
-\algo[Prefix/Diff]{Prefix Sum 2D \& Difference Array (1D/2D)}{O(RC) / O(1)}{0-based}
-  {Somme su rettangoli statici in $O(1)$ e range/rect add offline in $O(1)$ con ricostruzione lineare.}
-  {\texttt{Prefix2D p(a); p.query(r1,c1,r2,c2);} (estremi inclusi). \texttt{Diff1D d(n); d.add(l,r,v); auto a = d.build();}.}
+\algo[Prefix/Diff]{Prefix Sum 2D e Difference Array (1D/2D)}{O(RC) / O(1)}{0-based}
+  {Calcola somme su rettangoli di una griglia statica in tempo costante, oppure applica molti aggiornamenti ``aggiungi $v$ a un intervallo/rettangolo'' offline in $O(1)$ ciascuno ricostruendo il risultato alla fine.}
+  {Per griglie statiche: \texttt{Prefix2D p(a); p.query(r1, c1, r2, c2);} (tutti gli estremi sono inclusivi). Per aggiornamenti offline su intervalli: \texttt{Diff1D d(n); d.add(l, r, v); auto a = d.build();} (analogo per \texttt{Diff2D}).}
   {code/ds/prefix_diff.cpp}
 
-\algo[Mono/Window]{Monotonic Stack, Sliding Min \& Two Pointers}{O(N)}{0-based}
-  {Elemento precedente/successivo minore (o maggiore cambiando \texttt{>=} in \texttt{<=}), rettangolo max in istogramma, minimo su finestra fissa $k$, finestra variabile.}
-  {\texttt{auto mn = sliding\_min(a, k);} (cambia \texttt{>=} in \texttt{<=} per massimo). \texttt{longest\_sum\_le} richiede \texttt{a[i] >= 0}.}
+\algo[Mono/Window]{Monotonic Stack, Sliding Min e Two Pointers}{O(N)}{0-based}
+  {Trova per ogni elemento il precedente o il successivo più piccolo (o più grande cambiando \texttt{>=} in \texttt{<=}), il rettangolo di area massima in un istogramma, il minimo su ogni finestra di lunghezza fissa $k$ e la finestra variabile più lunga con somma $\le S$.}
+  {Chiama \texttt{auto mn = sliding\_min(a, k);} (per il massimo su finestra cambia \texttt{>=} in \texttt{<=}). La funzione \texttt{longest\_sum\_le} funziona solo quando tutti i numeri dell'array sono non negativi (\texttt{a[i] >= 0}).}
   {code/ds/monotonic_sliding.cpp}
 
-\algo[DSU]{DSU (Union-Find)}{O(\alpha(N))}{0-based}
-  {Componenti connesse dinamiche, Kruskal (MST), query offline di connettività (cancella archi scorrendo al contrario).}
-  {\texttt{DSU dsu(n); if (dsu.unite(u, v)) comp--;} \texttt{dsu.size(x)}. Ricrea tra testcase; indici in \texttt{0..n-1}.}
+\algo[DSU]{DSU (Disjoint Set Union / Union-Find)}{O(\alpha(N))}{0-based}
+  {Mantiene le componenti connesse mentre aggiungi archi; serve per Kruskal (MST) e per query offline di connettività (quando il problema cancella archi, li rimuovi tutti e li ri-aggiungi scorrendo le query all'indietro).}
+  {Inizializza con \texttt{DSU dsu(n);}; se \texttt{dsu.unite(u, v)} ritorna \texttt{true}, hai unito due componenti diverse (puoi decrementare il contatore delle componenti). Ricrea sempre la DSU tra testcase diversi; indici in \texttt{0..n-1}.}
   {code/ds/dsu.cpp}
 
 {\trdtext
-\textbf{DSU con Rollback} ($O(\log N)$): togli la path compression in \texttt{find} (\texttt{while (parent[x] != x) x = parent[x]; return x;}), salva \texttt{st.push\_back(\{b, sz[a]\})} in \texttt{unite}, e ripristina con:
+\textbf{DSU con Rollback (annullare le ultime unioni, $O(\log N)$):} togli la path compression in \texttt{find} (\texttt{while (parent[x] != x) x = parent[x]; return x;}), salva in uno stack \texttt{st.push\_back(\{b, sz[a]\})} dentro \texttt{unite}, e torna indietro a uno snapshot salvato con:
 \begin{lstlisting}[language=C++]
 void rollback(int snap) { // snap = (int)st.size()
   while ((int)st.size() > snap) {
@@ -27,22 +27,23 @@ void rollback(int snap) { // snap = (int)st.size()
 \end{lstlisting}
 }
 
-\algo[Fenwick]{Fenwick Tree (BIT)}{O(\log N)}{0-based}
-  {Point update + range sum, range add + point query (diff array nel BIT), inversioni, $k$-esimo elemento.}
-  {\texttt{Fenwick bit(n); bit.add(i, v); bit.range\_sum(l, r);} \texttt{bit.lower\_bound(k)} richiede valori $\ge 0$. Inversioni: comprimi \texttt{a} in \texttt{0..m-1}, poi \texttt{inv += bit.range\_sum(a[i]+1, m-1); bit.add(a[i], 1);}.}
+\algo[Fenwick]{Fenwick Tree (Binary Indexed Tree / BIT)}{O(\log N)}{0-based}
+  {Supporta modifica puntuale e somma su intervallo in $O(\log N)$ (molto più corto e veloce del Segment Tree). Serve anche per range-add + point-query (usando un difference array dentro il BIT), contare inversioni e trovare il $k$-esimo elemento.}
+  {Usa \texttt{Fenwick bit(n); bit.add(i, v); bit.range\_sum(l, r);}. La funzione \texttt{bit.lower\_bound(k)} trova il primo indice con somma prefissa $\ge k$ (richiede valori $\ge 0$). Per contare le inversioni di un array: comprimi \texttt{a} in \texttt{0..m-1}, poi scorri da sinistra a destra sommando \texttt{bit.range\_sum(a[i] + 1, m - 1)} e facendo \texttt{bit.add(a[i], 1)}.}
   {code/ds/fenwick.cpp}
 
-\algo[SegTree]{Segment Tree + Lazy (Range Add + Sum)}{O(\log N)}{0-based}
-  {Range add e range query su intervalli chiusi \texttt{[ql, qr]}.}
-  {\texttt{SegTree st(a); st.update(l, r, +v); ll s = st.query(l, r).sum;}. \textbf{Range Min:} \texttt{const ll INF = 4e18; struct Node \{ ll mn = INF; \};}, \texttt{merge}: \texttt{min(a.mn, b.mn)}, \texttt{apply}: \texttt{tr[u].mn += val; lz[u] += val;} (senza \texttt{r-l+1}!), neutro in \texttt{query}: \texttt{Node\{INF\}}.}
+\algo[SegTree]{Segment Tree + Lazy (Range Add e Range Sum)}{O(\log N)}{0-based}
+  {Applica somme su un intero intervallo chiuso \texttt{[ql, qr]} e risponde a query di somma su qualsiasi intervallo in $O(\log N)$.}
+  {Usa \texttt{SegTree st(a); st.update(l, r, +v); ll s = st.query(l, r).sum;}.
+   \textbf{Come adattarlo facilmente a Range Add + Range Min:} definisci \texttt{const ll INF = 4e18; struct Node \{ ll mn = INF; \};}, cambia \texttt{merge} in \texttt{min(a.mn, b.mn)}, in \texttt{apply} scrivi \texttt{tr[u].mn += val; lz[u] += val;} (togliendo il fattore \texttt{(r - l + 1)}!), e restituisci \texttt{Node\{INF\}} come elemento neutro in \texttt{query}.}
   {code/ds/segtree_lazy.cpp}
 
-\algo[SegSetAdd]{Segment Tree (Range Set + Range Add + Sum)}{O(\log N)}{0-based}
-  {Quando servono sia assegnamento su intervallo (\texttt{a[l..r] = x}) sia somma (\texttt{a[l..r] += x}) con range sum.}
-  {\texttt{SegTreeSetAdd st(a); st.range\_set(l, r, x); st.range\_add(l, r, d); ll s = st.range\_sum(l, r);}.}
+\algo[SegSetAdd]{Segment Tree (Range Set + Range Add + Range Sum)}{O(\log N)}{0-based}
+  {Usalo quando devi combinare sia l'assegnamento su un intervallo (\texttt{a[l..r] = x}) sia l'incremento (\texttt{a[l..r] += d}), interrogando la somma su intervallo.}
+  {Chiama \texttt{SegTreeSetAdd st(a); st.range\_set(l, r, x); st.range\_add(l, r, d); ll s = st.range\_sum(l, r);}. Un assegnamento sovrascrive automaticamente eventuali incrementi lazy precedenti sullo stesso nodo.}
   {code/ds/segtree_set_add.cpp}
 
 \algo[SparseTable]{Sparse Table}{O(N\log N) / O(1)}{0-based}
-  {Range query statiche in $O(1)$ per operazioni idempotenti (\texttt{min}, \texttt{max}, \texttt{gcd}, \texttt{\&}, \texttt{|}). Non valida per somme.}
-  {\texttt{SparseTable<ll> st(a); ll x = st.query(l, r);}. Richiede \texttt{0 <= l <= r < n} (\texttt{clz(0)} UB).}
+  {Risponde in tempo costante $O(1)$ a query su intervalli di un array \textit{statico} (nessuna modifica), per operazioni idempotenti dove sovrapporre due intervalli non cambia il risultato: \texttt{min}, \texttt{max}, \texttt{gcd}, AND e OR bit a bit. Non funziona per le somme.}
+  {Inizializza con \texttt{SparseTable<ll> st(a);} e interroga con \texttt{st.query(l, r)} (estremi inclusi). Richiede \texttt{0 <= l <= r < n} perché \texttt{\_\_builtin\_clz(0)} è undefined behavior.}
   {code/ds/sparse_table.cpp}

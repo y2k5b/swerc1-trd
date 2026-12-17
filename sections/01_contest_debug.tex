@@ -83,21 +83,21 @@ sed -n '10,40p' sol.cpp | cpp -dD -P -fpreprocessed | tr -d '[:space:]' | md5sum
 }
 
 \snippet{template.cpp}{template.cpp}{C++}
-  {Template base a inizio gara (scommenta \texttt{cin >> t;} per multi-testcase).}
+  {Template minimale da copiare a inizio gara (togli il commento da \texttt{cin >> t;} se il problema ha più testcase).}
   {code/contest/template.cpp}
 
 \snippet{stress.sh}{stress.sh}{bash}
-  {Confronta \texttt{sol.cpp} e \texttt{brute.cpp} su test da \texttt{gen.cpp} (seed in \texttt{argv[1]}).}
+  {Esegue in loop \texttt{sol.cpp} contro una soluzione lenta ma sicura \texttt{brute.cpp} su test generati da \texttt{gen.cpp}. Usa \texttt{timeout 2s} per bloccare loop infiniti (exit \texttt{124} = TLE, \texttt{139} = SEGFAULT) e \texttt{diff -bB} (che ignora spazi extra ma NON fonde \texttt{1 2} in \texttt{12} come farebbe \texttt{-w}). Al primo errore salva \texttt{in.txt} e mostra \texttt{diff.txt}.}
   {code/contest/stress.sh}
 
 \snippet{gen.cpp}{gen.cpp (Generatore Stress-Test)}{C++}
-  {Generatore random con seed in \texttt{argv[1]}: array, permutazioni, stringhe, alberi e grafi connessi.}
+  {Generatore casuale che legge il seed da \texttt{argv[1]}: include funzioni pronte per array, permutazioni, stringhe, alberi (anche degeneri a catena o stella) e grafi connessi con limite automatico sugli archi.}
   {code/contest/gen.cpp}
 
-\snippet{STL \& PBDS}{STL \& PBDS (ordered\_set, multiset, permutation)}{C++}
-  {\texttt{ordered\_set}/\texttt{ordered\_multiset}, erase singola su \texttt{multiset}, \texttt{next\_permutation}, \texttt{CustomHash}, \texttt{nth\_element}.}
+\snippet{STL \& PBDS}{STL e PBDS (ordered\_set, multiset, permutation)}{C++}
+  {Prontuario pronto all'uso per \texttt{ordered\_set} e \texttt{ordered\_multiset} (k-esimo elemento e rank in $O(\log N)$), cancellazione di una singola copia da \texttt{multiset}, iterazione su permutazioni, hash anti-hack per \texttt{unordered\_map} e algoritmi STL utili.}
   {code/contest/stl_cheatsheet.cpp}
 
-\snippet{C++ Utils}{Prontuario C++ (Compression, Comparatori, RNG, I/O)}{C++}
-  {Coordinate compression, comparatori custom, \texttt{mt19937\_64}, \texttt{bitset}, range count, \texttt{stringstream}.}
+\snippet{C++ Utils}{Prontuario C++ (Timer, RNG, Compression, Div, I/O)}{C++}
+  {Include \texttt{Timer} (\texttt{chrono::steady\_clock}) per i loop a budget temporale (Monte Carlo: controlla il tempo solo ogni 256 iterazioni per evitare rallentamenti e fermati $0.25\text{--}0.35\text{s}$ prima del Time Limit), generatore \texttt{mt19937\_64}, compressione coordinate, divisioni intere \texttt{floor\_div}/\texttt{ceil\_div} sicure sui negativi, iterazione veloce su \texttt{bitset} e stampa di \texttt{\_\_int128\_t}.}
   {code/contest/cpp_cheatsheet.cpp}

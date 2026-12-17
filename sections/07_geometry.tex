@@ -1,0 +1,90 @@
+\section{Geometria 2D e Sweep Line}
+
+\topicbox{Formule Geo 2D}{Guida Pratica alla Geometria 2D: Vettori, Cerchi e Trucchi}{Prontuario}
+{\trdtext
+\begin{itemize}
+  \item \textbf{Che cosa indicano \texttt{dot} e \texttt{cross} (dati due vettori $u$ e $v$):}
+    \begin{itemize}
+      \item \textbf{Prodotto scalare (\texttt{u.dot(v)} $= x_u x_v + y_u y_v = |u||v|\cos\theta$):} serve a capire l'angolo tra i vettori senza usare trigonometria. È positivo se l'angolo è acuto ($< 90^\circ$), vale $0$ se sono perpendicolari, ed è negativo se l'angolo è ottuso ($> 90^\circ$). Diviso per $|u|$ dà la lunghezza della proiezione di $v$ lungo $u$.
+      \item \textbf{Prodotto vettoriale (\texttt{u.cross(v)} $= x_u y_v - y_u x_v = |u||v|\sin\theta$):} serve a capire da che parte gira un vettore rispetto all'altro e a calcolare aree. È positivo se $v$ si trova a \textbf{sinistra} (senso antiorario, CCW) rispetto a $u$, vale $0$ se sono paralleli/collineari, ed è negativo se $v$ è a \textbf{destra} (senso orario, CW). Il suo valore assoluto è l'area del parallelogramma formato da $u$ e $v$, quindi l'area del triangolo $(A, B, C)$ è $\frac{|(B-A)\times(C-A)|}{2}$.
+    \end{itemize}
+  \item \textbf{Rotazioni di un vettore $(x, y)$:} ruotare di $+90^\circ$ (antiorario) dà $(-y, x)$; ruotare di $-90^\circ$ (orario) dà $(y, -x)$; ruotare di un angolo generico $\theta$ (in radianti) dà $(x\cos\theta - y\sin\theta,\; x\sin\theta + y\cos\theta)$. L'angolo di un vettore rispetto all'asse $x$ positivo si ottiene con \texttt{atan2(y, x)} $\in (-\pi, \pi]$.
+  \item \textbf{Formule utili sui triangoli} (lati $a, b, c$, semiperimetro $s = \frac{a+b+c}{2}$, area $A$):
+
+    \noindent\begin{minipage}[c]{0.78\linewidth}
+    \begin{itemize}
+      \item \textbf{Formula di Erone:} $A = \sqrt{s(s-a)(s-b)(s-c)}$.
+      \item \textbf{Teorema del coseno (trovare un lato o un angolo):} $c^2 = a^2 + b^2 - 2ab\cos\gamma$.
+      \item \textbf{Raggi inscritto e circoscritto:} $r = \frac{A}{s}$; \; $R = \frac{abc}{4A}$.
+    \end{itemize}
+    \end{minipage}\hfill%
+    \begin{minipage}[c]{0.19\linewidth}\centering
+      \includegraphics[width=\linewidth]{figures/kactl/circumcircle}
+    \end{minipage}
+  \item \textbf{Cerchi e aree di intersezione:}
+    uno spicchio (settore) di raggio $r$ e angolo $\theta$ radianti ha area $\frac{1}{2}r^2\theta$; togliendo il triangolo resta il segmento circolare di area $\frac{1}{2}r^2(\theta - \sin\theta)$.
+    Dati due cerchi con centri a distanza $d$: si intersecano se $|r_1 - r_2| \le d \le r_1 + r_2$. Per l'area della loro intersezione: se $d \ge r_1 + r_2$ è $0$; se $d \le |r_1 - r_2|$ uno è dentro l'altro e l'area è $\pi \min(r_1, r_2)^2$; altrimenti somma i due segmenti circolari usando gli angoli $\theta_1 = 2\arccos\bigl(\frac{r_1^2 - r_2^2 + d^2}{2 r_1 d}\bigr)$ e l'analogo $\theta_2$ scambiando $r_1$ con $r_2$.
+  \item \textbf{Poligoni e Teorema di Pick (vertici con coordinate intere):}
+    la formula di Shoelace calcola il doppio dell'area senza divisioni: $2A = \bigl|\sum (x_i y_{i+1} - y_i x_{i+1})\bigr|$.
+    Se tutti i vertici hanno coordinate intere, il numero di punti a coordinate intere lungo il bordo del poligono è $B = \sum \gcd(|x_{i+1}-x_i|,\, |y_{i+1}-y_i|)$. Il Teorema di Pick lega area, punti sul bordo $B$ e punti strettamente interni $I$:
+    $$2A = 2I + B - 2 \quad \implies \quad I = \frac{2A - B + 2}{2}$$
+  \item \textbf{Trucco Manhattan $\leftrightarrow$ Chebyshev (rotazione di $45^\circ$):}
+    trasforma ogni punto $(x, y)$ in $(u, v) = (x + y,\; x - y)$. Nelle nuove coordinate la distanza di Manhattan diventa semplicemente un massimo di due differenze indipendenti:
+    $$|x_1 - x_2| + |y_1 - y_2| = \max(|u_1 - u_2|,\; |v_1 - v_2|)$$
+    \textit{Uso tipico:} per trovare la massima distanza di Manhattan tra $N$ punti in $O(N)$ ti basta calcolare $\max(\max u - \min u,\; \max v - \min v)$!
+  \item \textbf{Come evitare errori di precisione e overflow:}
+    (1) lavora \textbf{sempre con interi (\texttt{ll})} finché puoi (orientamento, intersezione segmenti, Convex Hull, area$\times 2$, distanze al quadrato);
+    (2) se le coordinate possono arrivare fino a $10^9$, la differenza tra due coordinate arriva a $2\cdot 10^9$ e il prodotto \texttt{cross}/\texttt{dot} può sfiorare $8\cdot 10^{18}$: oltre $10^9$ usa \texttt{\_\_int128\_t} dentro \texttt{dot} e \texttt{cross};
+    (3) quando devi usare \texttt{double}, fissa \texttt{EPS = 1e-9}, non confrontare mai con \texttt{==}, e proteggi sempre radici e arcocoseni con \texttt{sqrt(max(0.0, x))} e \texttt{acos(clamp(v, -1.0, 1.0))} (altrimenti un \texttt{1.0000000001} produce \texttt{NaN}!).
+\end{itemize}
+}
+
+\algo[Geo2D Int]{Geometria 2D Intera (Orient, Segmenti, Poligoni, Hull)}{O(N\log N) \text{ hull}}{2D int64}
+  {Contiene tutte le operazioni esatte senza virgola mobile: prodotto scalare e vettoriale, orientamento (sinistra/destra), intersezione tra segmenti, ordinamento per angolo polare, area di poligoni, punto in poligono, Convex Hull e controllo se un punto sta dentro un poligono convesso in $O(\log N)$.}
+  {Per l'area reale dividi per due alla fine: \texttt{abs(polygon\_area2(p)) / 2.0}.
+   Sia \texttt{point\_in\_polygon} sia \texttt{in\_convex\_hull} restituiscono \texttt{1} se il punto è strettamente interno, \texttt{0} se è sul bordo e \texttt{-1} se è esterno (per \texttt{in\_convex\_hull} il poligono deve essere in ordine antiorario senza vertici collineari sui lati).
+   \textbf{Se vuoi mantenere anche i punti collineari lungo il bordo del Convex Hull:} cambia \texttt{<= 0} in \texttt{< 0} dentro \texttt{convex\_hull} (ma gestisci a parte il caso in cui tutti i punti siano allineati, altrimenti vengono duplicati). \texttt{cmp\_polar} non accetta il punto \texttt{(0, 0)}.\par
+   {\vspace{2pt}\centering
+   \begin{minipage}[c]{0.42\linewidth}\centering
+     \includegraphics[height=13mm]{figures/kactl/SegmentIntersection}\\[-1pt]
+     {\fontsize{6.4}{7.4}\selectfont \texttt{segments\_intersect}}
+   \end{minipage}\qquad
+   \begin{minipage}[c]{0.42\linewidth}\centering
+     \includegraphics[height=13mm]{figures/kactl/ConvexHull}\\[-1pt]
+     {\fontsize{6.4}{7.4}\selectfont \texttt{convex\_hull}}
+   \end{minipage}\par}}
+  {code/math_geo/geo2d.cpp}
+
+\algo[Geo2D Float]{Geometria 2D Reale (Rette, Distanze, Cerchi)}{O(1)}{2D double}
+  {Usalo quando la risposta è reale o coinvolge distanze esatte, rette e cerchi: distanza punto--retta e punto--segmento, proiezione e riflessione su una retta, intersezione di due rette (funziona anche con rette verticali!) e intersezione tra due cerchi.}
+  {Per intersecare le rette $AB$ e $CD$: \texttt{PtD inter; if (line\_intersect(a, b, c, d, inter)) \{ ... \}} (ritorna \texttt{false} se sono parallele o coincidenti). Per riflettere un punto \texttt{p} rispetto alla retta $AB$: \texttt{proj\_on\_line(a, b, p) * 2 - p}. La funzione \texttt{circle\_intersect} restituisce un vettore con 0, 1 o 2 punti di intersezione.\par
+   {\vspace{2pt}\centering
+   \begin{minipage}[c]{0.31\linewidth}\centering
+     \includegraphics[height=13mm]{figures/kactl/lineDistance}\\[-1pt]
+     {\fontsize{6.4}{7.4}\selectfont \texttt{dist\_pt\_line}}
+   \end{minipage}\hfill
+   \begin{minipage}[c]{0.31\linewidth}\centering
+     \includegraphics[height=13mm]{figures/kactl/SegmentDistance}\\[-1pt]
+     {\fontsize{6.4}{7.4}\selectfont \texttt{dist\_pt\_seg}}
+   \end{minipage}\hfill
+   \begin{minipage}[c]{0.31\linewidth}\centering
+     \includegraphics[height=13mm]{figures/kactl/lineIntersection}\\[-1pt]
+     {\fontsize{6.4}{7.4}\selectfont \texttt{line\_intersect}}
+   \end{minipage}\par}}
+  {code/math_geo/geo2d_float.cpp}
+
+\algo[Sweep1D]{Sweep Line 1D e Fusione Intervalli}{O(N\log N)}{[l, r] / [l, r)}
+  {Calcola la lunghezza totale dell'unione di $N$ intervalli, il numero massimo di intervalli sovrapposti (con la coordinata in cui avviene) e fonde gli intervalli sovrapposti in intervalli disgiunti.}
+  {Passa \texttt{closed = true} se gli intervalli sono chiusi \texttt{[l, r]} (due intervalli che si toccano in un estremo contano come sovrapposti), oppure \texttt{closed = false} per semi-aperti \texttt{[l, r)}. Se vuoi contare i \textit{punti interi} coperti da intervalli chiusi \texttt{[l, r]}, passa \texttt{\{l, r + 1\}} con \texttt{closed = false}.
+   \textbf{Contare intersezioni tra segmenti orizzontali e verticali:} comprimi le coordinate $y$ e usa un Fenwick Tree; ordina gli eventi per $x$ crescente (a parità di $x$: prima apertura del segmento orizzontale \texttt{+1}, poi query sul segmento verticale \texttt{range\_sum(y1, y2)}, infine chiusura del segmento orizzontale \texttt{-1}).}
+  {code/math_geo/sweep_1d.cpp}
+
+\algo[SweepRect]{Sweep Line: Area Unione Rettangoli 2D}{O(N\log N)}{2D int64}
+  {Calcola l'area esatta dell'unione di $N$ rettangoli con lati paralleli agli assi, gestendo automaticamente sovrapposizioni multiple.}
+  {Chiama \texttt{ll area = rect\_union\_area(rects);} dove ogni \texttt{Rect} ha \texttt{x1 < x2} e \texttt{y1 < y2}. Se le coordinate possono arrivare a $10^9$ (area fino a $10^{18}$ o oltre), cambia il tipo della variabile \texttt{area} in \texttt{\_\_int128\_t}.}
+  {code/math_geo/sweep_rect_area.cpp}
+
+\algo[ClosestPair]{Sweep Line: Coppia di Punti più Vicini}{O(N\log N)}{0-based}
+  {Trova i due punti a distanza euclidea minima in un insieme di $N$ punti 2D, evitando il controllo quadratico di tutte le coppie.}
+  {Chiama \texttt{auto [d2, i, j] = closest\_pair(pts);} che restituisce la distanza \textbf{al quadrato} \texttt{d2} (per evitare radici quadrate e perdita di precisione) e gli indici originali \texttt{i, j} dei due punti. Richiede almeno $2$ punti; gestisce correttamente punti duplicati restituendo \texttt{d2 == 0}.}
+  {code/math_geo/closest_pair.cpp}

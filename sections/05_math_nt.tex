@@ -1,0 +1,175 @@
+\section{Matematica, Teoria dei Numeri e Combinatoria}
+
+\algo[Binpow/CRT]{Binpow, ExtGCD, ModInv/Div \& CRT}{O(\log N)}{64-bit}
+  {Calcola potenze modulari veloci, inversi e divisioni modulo qualsiasi intero (anche non primo), soluzioni di equazioni diofantee $ax+by=c$ e sistemi di congruenze (Teorema Cinese del Resto, anche con moduli non coprimi).}
+  {Per dividere $a$ per $b$ modulo $m$ usa \texttt{mod\_div(a, b, m)} (restituisce \texttt{-1} se $\gcd(b, m) \ne 1$, cioè se l'inverso non esiste).
+   \textbf{Come risolvere un sistema CRT con più equazioni} ($x \equiv a_i \pmod{m_i}$): inizia con \texttt{ll x = 0, mod = 1;}, poi per ogni equazione aggiorna con \texttt{tie(x, mod) = crt(x, mod, a\_i, m\_i);}. Se in qualsiasi momento ottieni \texttt{x == -1}, il sistema non ha soluzione. Fai attenzione all'overflow se il minimo comune multiplo dei moduli supera $10^{18}$.}
+  {code/math_geo/mod_nt.cpp}
+
+\topicbox{Diofantee \& GCD}{Equazioni Diofantee, GCD e Aritmetica Modulare}{Guida pratica}
+{\trdtext
+\begin{itemize}
+  \item \textbf{Risolvere un'equazione diofantea $ax + by = c$ (con $a, b > 0$):}
+    chiama \texttt{ll g = ext\_gcd(a, b, x0, y0);}. Esistono soluzioni intere $(x, y)$ solo se $g$ divide $c$ (cioè \texttt{c \% g == 0}). In tal caso ottieni subito una prima soluzione particolare $x_p = x_0 \cdot (c/g)$ e $y_p = y_0 \cdot (c/g)$. Tutte le altre soluzioni intere si ottengono spostandoti a passi interi $k \in \mathbb{Z}$:
+    $$x = x_p + k \cdot \frac{b}{g}, \qquad y = y_p - k \cdot \frac{a}{g}$$
+    \textit{Se il problema impone limiti $L_x \le x \le R_x$ e $L_y \le y \le R_y$:} isola $k$ nella prima disequazione e nella seconda (usando \texttt{ceil\_div} per i limiti inferiori e \texttt{floor\_div} per i superiori, definiti in Sezione~1), poi prendi l'intersezione dei due intervalli di $k$. Il numero di soluzioni valide è $\max(0,\; k_{\max} - k_{\min} + 1)$.
+  \item \textbf{Proprietà utili di GCD e LCM:} vale sempre $\gcd(a, b) \cdot \text{lcm}(a, b) = a \cdot b$; nel codice scrivi sempre \texttt{a / gcd(a, b) * b} per evitare overflow. Inoltre aggiungere o togliere multipli non cambia il massimo comun divisore: $\gcd(a, b) = \gcd(a, b - a)$.
+  \item \textbf{Quanti GCD distinti ha un prefisso o un sottoarray:} se fissi l'inizio $l$ di un sottoarray e allunghi la fine $r$, il valore $\gcd(a_l, \dots, a_r)$ può solo diminuire e ogni volta che cambia si divide almeno per $2$. Quindi esistono al massimo $O(\log(\max a))$ valori distinti (circa 30 per \texttt{int}, 60 per \texttt{ll})! Questo permette spesso di raggruppare i sottoarray per valore di GCD invece di provarli tutti.
+  \item \textbf{Modulo di numeri negativi in C++:} l'operatore \texttt{\%} mantiene il segno del dividendo (ad esempio \texttt{(-3) \% 5} fa \texttt{-3}, non \texttt{2}). Per riportare sempre il resto in $[0, m-1]$ scrivi \texttt{((a \% m) + m) \% m}.
+  \item \textbf{Ridurre esponenti enormi ($a^b \bmod m$, Teorema di Eulero):}
+    se $a$ e $m$ sono coprimi ($\gcd(a, m) = 1$), puoi ridurre l'esponente modulo $\phi(m)$: $a^b \equiv a^{b \bmod \phi(m)} \pmod m$.
+    Se invece $a$ e $m$ \textit{non} sono coprimi e $b \ge \phi(m)$, la formula corretta è $a^b \equiv a^{(b \bmod \phi(m)) + \phi(m)} \pmod m$ (se $b < \phi(m)$ calcola direttamente $a^b \bmod m$).
+  \item \textbf{Moduli primi più comuni in gara:} \texttt{1000000007}, \texttt{1000000009}, \texttt{998244353}.
+\end{itemize}
+}
+
+\algo[ModInt]{ModInt (struct Mod)}{O(1) / O(\log M)}{mod primo}
+  {Tipo numerico che gestisce in automatico somme, sottrazioni, prodotti e divisioni modulo un numero primo, evitando errori di segno e overflow.}
+  {Definisci \texttt{using Mint = Mod<998244353>;} (o \texttt{1000000007}) e usalo come un normale numero nelle DP, in combinatoria e nel valore atteso modulare. La divisione (\texttt{/} e \texttt{inv()}) richiede che \texttt{MOD} sia primo e che il divisore non sia $0 \bmod \text{MOD}$. Se \texttt{MOD} supera $3\cdot 10^9$, casta a \texttt{(\_\_int128\_t)} dentro \texttt{operator*=}.}
+  {code/math_geo/mod_int.cpp}
+
+\algo[nCr]{Precalcolo Fattoriali e Coefficienti Binomiali}{O(N) / O(1)}{mod primo}
+  {Precalcola fattoriali e loro inversi in tempo lineare per rispondere a qualsiasi query $\binom{n}{r}$ o $P(n, r)$ in tempo costante (fino a $N \le 10^7$ con modulo primo).}
+  {Inizializza con \texttt{Comb C(N, MOD);} e interroga con \texttt{C.nCr(n, r)}. Richiede \texttt{max\_n < mod}.
+   \textbf{Che cosa fare nei casi speciali:}
+   (1) se $N$ è grande (fino a $10^9$) ma $r$ è piccolo ($\le 10^6$), calcola direttamente $\bigl(\prod_{i=0}^{r-1}(n-i)\bigr) \cdot (r!)^{-1} \bmod M$;
+   (2) se il modulo \textbf{non} è primo e $N \le 5000$, non esistono gli inversi: usa il triangolo di Pascal \texttt{c[i][j] = (c[i-1][j-1] + c[i-1][j]) \% mod};
+   (3) se il modulo è un numero primo piccolo $p$ (es. $p \le 10^5$) e $N$ è enorme, usa il \textbf{Teorema di Lucas}: scrivi $n$ e $k$ in base $p$ e moltiplica i binomiali cifra per cifra $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$ (in particolare per $p = 2$, $\binom{n}{k}$ è dispari se e solo se \texttt{(n \& k) == k}).}
+  {code/math_geo/comb.cpp}
+
+\algo[SieveSPF]{Crivello Lineare (SPF) e Fattorizzazione}{O(N) / O(\log x)}{1..max\_n}
+  {Genera tutti i numeri primi fino a \texttt{max\_n} e salva per ogni numero il suo fattore primo più piccolo (\texttt{spf}), permettendo di fattorizzare qualsiasi $x \le 10^7$ in $O(\log x)$. Include anche la fattorizzazione singola fino a $10^{14}$.}
+  {Costruisci con \texttt{SieveSPF sv(1e6);} (per \texttt{1e7} usa circa 40~MB di RAM) e chiama \texttt{auto fac = sv.factorize(x);} che restituisce le coppie \texttt{\{primo, esponente\}} (vettore vuoto se $x \le 1$). Sotto trovi il blocco pronto per generare tutti i divisori e la funzione di Eulero $\phi(x)$ a partire da \texttt{fac}.}
+  {code/math_geo/sieve_factor.cpp}
+
+{\trdtext
+\textbf{Generare tutti i divisori e $\phi(x)$ partendo da \texttt{fac = factorize(x)}:}
+\begin{lstlisting}[language=C++]
+vector<ll> divs = {1};
+ll phi = x;
+for (auto [p, e] : fac) {
+  phi = phi / p * (p - 1);
+  int sz = (int)divs.size();
+  ll pw = 1;
+  for (int k = 1; k <= e; k++) {
+    pw *= p;
+    for (int i = 0; i < sz; i++) divs.push_back(divs[i] * pw);
+  }
+}
+\end{lstlisting}
+}
+
+\topicbox{Divisori \& NT}{Divisori, Funzioni Aritmetiche e Trucchi di Teoria dei Numeri}{Prontuario}
+{\trdtext
+\textbf{Formule dalla fattorizzazione $n = p_1^{e_1} p_2^{e_2} \cdots p_k^{e_k}$:}
+\begin{itemize}
+  \item \textbf{Numero totale di divisori:} $d(n) = (e_1 + 1)(e_2 + 1)\cdots(e_k + 1)$.
+  \item \textbf{Somma di tutti i divisori:} $\sigma(n) = \prod_{i=1}^k \frac{p_i^{e_i+1} - 1}{p_i - 1}$.
+  \item \textbf{Prodotto di tutti i divisori:} $n^{d(n)/2}$ (se $n$ è un quadrato perfetto $n = m^2$, vale $m^{d(n)}$).
+  \item \textbf{Funzione di Eulero $\phi(n)$} (quanti numeri in $1..n$ sono coprimi con $n$): $\phi(n) = n \prod (1 - 1/p_i)$. Vale l'identità $\sum_{d \mid n} \phi(d) = n$, e la somma di tutti i numeri in $1..n$ coprimi con $n$ (per $n > 1$) è $\frac{n \cdot \phi(n)}{2}$.
+\end{itemize}
+
+\vspace{2pt}\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lrrX@{}}
+\toprule
+\textbf{Limite $N$} & $\max d(n)$ & $\max \omega(n)$ & \textbf{Ordini di grandezza utili} \\
+\midrule
+$10^5$ & $128$ & $6$ & $12! \approx 4.8\cdot 10^8$ (sta in \texttt{int}) \\
+$10^6$ & $240$ & $7$ & ci sono $78\,498$ primi $\le 10^6$ \\
+$10^9$ & $1344$ & $9$ & $2^{30} \approx 1.07\cdot 10^9$ \\
+$10^{12}$ & $6720$ & $11$ & $20! \approx 2.4\cdot 10^{18}$ (sta in \texttt{ll}) \\
+$10^{18}$ & $103\,680$ & $15$ & $2^{60} \approx 1.15\cdot 10^{18}$ \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.8}{8}\selectfont\textit{Nota: $\max d(n)$ è il massimo numero di divisori; $\max \omega(n)$ è il massimo numero di fattori primi distinti.}}
+
+\vspace{2pt}\textbf{Trucchi di Teoria dei Numeri ad alta frequenza:}
+\begin{itemize}
+  \item \textbf{Scorciatoia della Serie Armonica:} un doppio ciclo che per ogni $i$ da $1$ a $N$ visita tutti i suoi multipli (\texttt{for (int j = i; j <= N; j += i)}) fa in totale $\sum_{i=1}^N \lfloor N/i \rfloor = O(N \log N)$ passi, non $O(N^2)$! Usalo senza paura fino a $N = 10^6$.
+  \item \textbf{Raggruppare $\lfloor N / i \rfloor$ (Floor Division):} al variare di $i$ da $1$ a $N$, il quoziente intero $q = \lfloor N / i \rfloor$ assume al più $2\sqrt{N}$ valori diversi. Puoi scorrere ogni blocco \texttt{[l, r]} in cui $q$ resta costante così:
+    \texttt{for (ll l = 1, r; l <= n; l = r + 1) \{ ll q = n / l; r = n / q; /* usa q sui (r-l+1) indici */ \}}.
+  \item \textbf{Esponente di un primo in $n!$ (Formula di Legendre):} il massimo $e$ tale che $p^e$ divide $n!$ è $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (dividi ripetutamente $n$ per $p$ e somma). Gli zeri finali di $n!$ sono dati da $p = 5$.
+  \item \textbf{Inclusione-Esclusione sui fattori primi:} vuoi contare quanti interi in $[1, R]$ sono coprimi con un certo numero $x$? Trova i $k$ fattori primi distinti di $x$ (al massimo 15 fino a $10^{18}$, spesso $\le 9$ fino a $10^9$). Itera su tutti i sottoinsiemi \texttt{mask} da $0$ a $2^k - 1$: calcola il prodotto $P$ dei primi accesi; se il numero di primi accesi è pari aggiungi $\lfloor R/P \rfloor$, se è dispari sottrai $\lfloor R/P \rfloor$.
+  \item \textbf{Inversione di M\"obius (contare coppie o tuple con $\gcd = 1$):}
+    se vuoi contare quante coppie $(i < j)$ di un array hanno $\gcd(a_i, a_j) = 1$, conta per ogni $d$ quanti elementi dell'array sono multipli di $d$ (chiamiamolo \texttt{cnt[d]}). Le coppie il cui GCD è multiplo di $d$ sono $\binom{\text{cnt}[d]}{2}$. Per isolare solo quelle con $\gcd = 1$ senza doppi conteggi, somma $\sum_{d=1}^{M} \mu(d)\binom{\text{cnt}[d]}{2}$, dove la funzione di M\"obius $\mu(d)$ vale $1$ per $d=1$, vale $0$ se $d$ è divisibile per il quadrato di un primo ($p^2 \mid d$), e altrimenti vale $(-1)^{\text{\# fattori primi di } d}$ (si precalcola col crivello SPF: $\mu(x) = -\mu(x/p)$ se $p$ non divide $x/p$, altrimenti $0$). Per contare coppie con $\gcd = g$, dividi per $g$ solo i multipli di $g$ e applica la stessa formula.
+\end{itemize}
+}
+
+\algo[MatrixExp]{Esponenziazione di Matrici}{O(N^3 \log K)}{0-based}
+  {Calcola il $K$-esimo termine di una ricorrenza lineare anche per $K \le 10^{18}$, oppure conta i cammini di lunghezza esattamente $K$ su un grafo.}
+  {\textbf{Come costruire la matrice da una ricorrenza} (esempio $f_n = a f_{n-1} + b f_{n-2} + c$):
+   metti in un vettore colonna tutti i valori che ti servono per fare il passo successivo, qui $v_n = [f_n,\; f_{n-1},\; c]^T$.
+   Costruisci la matrice $M$ che trasforma $v_{n-1}$ in $v_n$: riga 0 calcola $f_n$ (\texttt{\{a, b, 1\}}), riga 1 copia $f_{n-1}$ (\texttt{\{1, 0, 0\}}), riga 2 mantiene la costante $c$ (\texttt{\{0, 0, 1\}}).
+   Calcola \texttt{auto P = M.power(K);} e moltiplica $P$ per lo stato iniziale $v_0 = [f_1, f_0, c]^T$: trovi $f_K$ nella seconda coordinata \texttt{(P * v0)[1]}.
+   \textbf{Se ti serve anche la somma prefissa} $S_n = f_0 + \dots + f_n$: aggiungi $S_n$ al vettore di stato con la regola $S_n = S_{n-1} + f_n$.
+   \textbf{Cammini di lunghezza esattamente $K$:} se $A$ è la matrice di adiacenza del grafo, $(A^K)[s][t]$ è il numero di cammini da $s$ a $t$ di esattamente $K$ archi. Se nel prodotto di matrici sostituisci la somma con \texttt{min} e il prodotto con \texttt{+} (inizializzando con \texttt{INF}), ottieni il cammino di peso minimo di esattamente $K$ archi!}
+  {code/math_geo/matrix.cpp}
+
+\algo[Gauss/XOR]{Eliminazione di Gauss e XOR Linear Basis}{O(N^3) / O(\log A)}{Reali / 60-bit}
+  {\textbf{Gauss} risolve sistemi lineari $Ax = b$ (fondamentale per problemi di probabilità e catene di Markov con cicli). \textbf{XOR Basis} risponde a domande su tutti gli XOR possibili di un sottoinsieme di numeri.}
+  {\textbf{Gauss:} costruisci la matrice aumentata di $n$ righe e $m+1$ colonne (l'ultima colonna è il vettore dei termini noti $b$). Restituisce \texttt{0} se non c'è soluzione, \texttt{1} se è unica, \texttt{2} se sono infinite.
+   \textit{Per sistemi modulo un primo $M$:} sostituisci \texttt{double} con \texttt{Mint}, il controllo \texttt{fabs(...) < EPS} con \texttt{.v == 0}, e \texttt{/= div} con \texttt{*= div.inv()}.
+   \textbf{XOR Basis:} inserisci ogni numero con \texttt{xb.add(x);}. Poi \texttt{xb.max\_xor()} trova il massimo XOR ottenibile da un sottoinsieme, \texttt{xb.can\_make(v)} dice se puoi ottenere esattamente \texttt{v}, e il numero di valori XOR distinti ottenibili è $2^{\text{xb.rk}}$.}
+  {code/math_geo/gauss_xor.cpp}
+
+\topicbox{Combinatoria}{Combinatoria: Quale Formula Usare, Identità e Teoremi}{Prontuario}
+{\trdtext
+\textbf{Tabella decisionale: in quanti modi scelgo $k$ oggetti da $n$ tipi?}
+\vspace{1pt}\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+ & \textbf{Senza ripetizione} & \textbf{Con ripetizione} \\
+\midrule
+\textbf{L'ordine conta} & $P(n,k) = \frac{n!}{(n-k)!}$ & $n^k$ \\
+\textbf{L'ordine NON conta} & $\binom{n}{k} = \frac{n!}{k!(n-k)!}$ & $\binom{n+k-1}{k}$ (Stars \& Bars) \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}\begin{itemize}
+  \item \textbf{Permutazioni con elementi ripetuti (anagrammi):} se hai $n$ oggetti divisi in gruppi di oggetti identici di taglie $n_1, n_2, \dots, n_k$, i modi distinti di ordinarli sono $\frac{n!}{n_1! n_2! \cdots n_k!}$.
+  \item \textbf{Stars \& Bars (distribuire $n$ caramelle identiche a $k$ bambini, cioè soluzioni intere di $x_1 + \dots + x_k = n$):}
+    \begin{itemize}
+      \item Ogni bambino può ricevere anche $0$ caramelle ($x_i \ge 0$): $\binom{n+k-1}{k-1}$.
+      \item Ogni bambino deve ricevere almeno $1$ caramella ($x_i \ge 1$): $\binom{n-1}{k-1}$.
+      \item Vincolo inferiore diverso per ciascuno ($x_i \ge a_i$): dai subito $a_i$ caramelle al bambino $i$ e distribuisci le $n - \sum a_i$ rimaste con la formula $x_i \ge 0$.
+      \item Vincolo superiore ($0 \le x_i \le U$): applica inclusione-esclusione sul numero $j$ di bambini che ``sforano'' ricevendo almeno $U+1$ caramelle:
+        $$\sum_{j=0}^{k}(-1)^j \binom{k}{j}\binom{n - j(U+1) + k - 1}{k - 1}$$
+        (fermandoti appena il termine superiore diventa negativo).
+    \end{itemize}
+  \item \textbf{Identità binomiali utili per semplificare somme:}
+    $\sum_{k=0}^n \binom{n}{k} = 2^n$; \quad
+    $\sum_{k=0}^n k\binom{n}{k} = n 2^{n-1}$; \quad
+    \textbf{Hockey-Stick:} $\sum_{i=r}^{n}\binom{i}{r} = \binom{n+1}{r+1}$; \quad
+    \textbf{Vandermonde:} $\sum_{i=0}^{k}\binom{a}{i}\binom{b}{k-i} = \binom{a+b}{k}$ (scegliere $k$ elementi da due gruppi di taglia $a$ e $b$).
+  \item \textbf{Inversione Binomiale (passare da ``almeno $i$'' a ``esattamente $k$''):}
+    supponi sia facile calcolare $g(i)$ = somma su tutte le scelte di $i$ proprietà fissate dei modi in cui quelle $i$ proprietà valgono (mentre le altre possono valere o no). Allora il numero di configurazioni con \textit{esattamente} $k$ proprietà vere è:
+    $$f(k) = \sum_{i=k}^{n} (-1)^{i-k} \binom{i}{k} g(i)$$
+  \item \textbf{Derangements (permutazioni senza nessun elemento al proprio posto):} $D_0 = 1$, $D_1 = 0$, e per $n \ge 2$ vale la ricorrenza $D_n = (n - 1)(D_{n-1} + D_{n-2})$.
+  \item \textbf{Numeri di Catalan:} $C_n = \frac{1}{n+1}\binom{2n}{n} = \binom{2n}{n} - \binom{2n}{n+1}$.
+    Compaiono tutte le volte che conti: sequenze bilanciate di $n$ coppie di parentesi; cammini su griglia da $(0,0)$ a $(n,n)$ senza mai salire sopra la diagonale $y = x$; alberi binari con $n$ nodi; modi di triangolare un poligono di $n+2$ lati. Se il punto finale è $(a, b)$ con $a \ge b$ restando sotto $y \le x$, i cammini sono $\binom{a+b}{a} - \binom{a+b}{a+1}$.
+  \item \textbf{Stirling di 2\textsuperscript{a} specie $S(n, k)$:} modi di dividere $n$ oggetti \textit{distinti} in $k$ gruppi \textit{identici} e non vuoti. Ricorrenza: $S(n, k) = S(n-1, k-1) + k \cdot S(n-1, k)$ (l'ultimo oggetto apre un nuovo gruppo oppure entra in uno dei $k$ esistenti).
+  \item \textbf{Formula di Cayley:} su $n$ nodi etichettati esistono esattamente $n^{n-2}$ alberi distinti.
+  \item \textbf{Lemma di Burnside (collane uguali per rotazione):} una collana di $n$ perle colorabili con $k$ colori (considerando uguali due collane che differiscono solo per una rotazione) ha $\frac{1}{n}\sum_{d \mid n} \phi(n/d)\, k^d$ configurazioni distinte.
+\end{itemize}
+
+\vspace{1pt}\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Sequenza} & \textbf{Primi termini ($n = 0, 1, 2, 3, 4, 5, 6, 7, 8\dots$)} \\
+\midrule
+$C_n$ (Catalan) & $1, 1, 2, 5, 14, 42, 132, 429, 1430$ \\
+$D_n$ (Derang.) & $1, 0, 1, 2, 9, 44, 265, 1854, 14833$ \\
+$B_n$ (Bell) & $1, 1, 2, 5, 15, 52, 203, 877, 4140$ \\
+$p(n)$ (Partiz.) & $1, 1, 2, 3, 5, 7, 11, 15, 22, 30, 42$ \\
+$F_n$ (Fibon.) & $0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89$ \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.8}{8}\selectfont\textit{Nota: se calcolando a mano per $n=1,2,3,4$ ritrovi una di queste sequenze, hai probabilmente trovato la formula!}}
+
+\vspace{2pt}\textbf{Teoremi classici utili in gara:}
+\begin{itemize}
+  \item \textbf{Teorema di Dilworth:} il numero minimo di sottosequenze non-decrescenti necessarie per dividere un intero array è uguale alla lunghezza della più lunga sottosequenza strettamente decrescente (che si calcola con LIS invertita in $O(N \log N)$!).
+  \item \textbf{Teorema di Hall (esistenza di un matching completo):} in un grafo bipartito $(L, R)$, è possibile abbinare tutti gli elementi di $L$ se e solo se ogni sottoinsieme $S \subseteq L$ ha complessivamente almeno $|S|$ vicini distinti in $R$ ($|N(S)| \ge |S|$).
+  \item \textbf{Problema delle Monete (Frobenius):} dati due interi positivi coprimi $a$ e $b$, il numero intero più grande che \textit{non} si può ottenere come somma $ax + by$ (con $x, y \ge 0$) è $ab - a - b$, e in totale i numeri non ottenibili sono $\frac{(a-1)(b-1)}{2}$.
+\end{itemize}
+}

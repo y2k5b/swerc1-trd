@@ -1,6 +1,6 @@
 // Coppia di punti piu' vicini in O(N log N)
-// Ritorna {dist2_min, {idx1, idx2}} su vettore di {x, y}
-pair<ll, pii> closest_pair(
+// Ritorna {dist2_min, idx1, idx2} su vettore di {x, y}
+tuple<ll, int, int> closest_pair(
     const vector<pair<ll, ll>>& pts) {
   int n = (int)pts.size();
   vi ord(n);
@@ -9,8 +9,8 @@ pair<ll, pii> closest_pair(
     return pts[a] < pts[b];
   });
 
-  ll best = 8e18;
-  pii ans = {-1, -1};
+  ll best = LLONG_MAX;
+  int bi = -1, bj = -1;
   set<pair<ll, int>> active; // (y, idx) nella striscia
   int left = 0;
 
@@ -30,7 +30,7 @@ pair<ll, pii> closest_pair(
       ll d2 = dx * dx + dy * dy;
       if (d2 < best) {
         best = d2;
-        ans = {j, id};
+        bi = j; bj = id;
         d = (ll)ceil(sqrt((long double)best));
       }
       ++it;
@@ -38,5 +38,5 @@ pair<ll, pii> closest_pair(
     if (best == 0) break;
     active.insert({y, id});
   }
-  return {best, ans};
+  return {best, bi, bj};
 }

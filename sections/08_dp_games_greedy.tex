@@ -1,0 +1,171 @@
+\section{DP, Teoria dei Giochi e Greedy}
+
+\topicbox{Guida DP}{Come Impostare una DP in Gara: Metodo, Pattern e Ottimizzazioni}{Guida pratica}
+{\trdtext
+\textbf{Metodo in 4 passi per progettare una DP senza bloccarsi:}
+\begin{enumerate}
+  \item \textbf{Definisci lo stato \texttt{dp[...]}:} chiediti qual è la minima informazione su ciò che hai già deciso (prefisso, capacità usata, ultimo elemento scelto, sottoinsieme) che ti basta ricordare per prendere le decisioni future.
+  \item \textbf{Scrivi la transizione:} esprimi il valore di uno stato usando solo stati più piccoli (puoi ragionare ``da dove posso arrivare qui?'' oppure ``da qui dove posso andare?'').
+  \item \textbf{Imposta bene i casi base:} inizializza gli stati impossibili a $+\infty$ (es. \texttt{4e18}) se stai minimizzando, a $-\infty$ (\texttt{-4e18}) se stai massimizzando, oppure a \texttt{0} se stai contando modi. Non usare mai \texttt{0} come valore ``impossibile'' se i punteggi possono essere negativi!
+  \item \textbf{Ordine di calcolo e memoria:} assicurati che ogni stato sia già calcolato quando serve. Se la riga \texttt{dp[i]} dipende solo dalla riga precedente \texttt{dp[i-1]}, risparmia RAM tenendo solo due vettori \texttt{prev} e \texttt{cur} e scambiandoli con \texttt{swap}.
+\end{enumerate}
+
+\vspace{1pt}\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}lllX@{}}
+\toprule
+\textbf{Tipo di DP} & \textbf{Stato tipico} & \textbf{Tempo} & \textbf{Quando riconoscerla} \\
+\midrule
+Lineare & \texttt{dp[i]} & $O(N)$ / $O(N^2)$ & Prefissi, salti, scelte su un array \\
+Due sequenze & \texttt{dp[i][j]} & $O(NM)$ & Confronto di due stringhe o array \\
+Knapsack & \texttt{dp[w]} o \texttt{dp[v]} & $O(NW)$ & Scegliere oggetti con capacità o somma \\
+$k$-Partition & \texttt{dp[p][i]} & $O(KN^2)$ & Dividere un array in $K$ blocchi contigui \\
+Intervalli & \texttt{dp[l][r]} & $O(N^3)$ & Fondere blocchi adiacenti, palindromi \\
+Bitmask & \texttt{dp[mask][u]} & $O(N^2 2^N)$ & $N \le 20$, sottoinsiemi o permutazioni \\
+Su Albero & \texttt{dp[u][...]} & $O(N)$ / $O(NK)$ & Sottoalberi indipendenti o rerooting \\
+Digit DP & \texttt{dp[pos][tight][st]} & $O(D \cdot S)$ & Contare numeri in $[L, R]$ per cifre \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}\textbf{Ottimizzazioni semplici che salvano dal TLE:}
+\begin{itemize}
+  \item \textbf{Somme prefisse sulla riga precedente:} se per calcolare \texttt{dp[i]} devi sommare tutti i \texttt{prev[j]} con $j$ in un intervallo $[l, r]$, precalcola l'array delle somme prefisse di \texttt{prev}: la transizione scende da $O(N)$ a $O(1)$.
+  \item \textbf{Sliding Window con Monotonic Deque:} se cerchi il minimo (o massimo) di \texttt{prev[j] + f(j)} con $j$ che scorre in una finestra $[i - R,\, i - L]$, usa la tecnica \texttt{sliding\_min} (Sezione~2) per passare da $O(N^2)$ a $O(N)$.
+  \item \textbf{Bounded Knapsack (oggetti disponibili in $c_i$ copie):} invece di trattare le $c_i$ copie una a una, raggruppale in pacchetti di potenze di 2 ($1, 2, 4, \dots$, più l'eventuale resto): qualsiasi quantità da $0$ a $c_i$ si forma scegliendo un sottoinsieme di questi pacchetti, riconducendo tutto a uno 0/1 Knapsack in $O(NW \log C)$.
+  \item \textbf{Come ricostruire la soluzione (non solo il valore ottimo):} ogni volta che aggiorni il valore migliore di uno stato, salva in un array parallelo \texttt{par[stato]} la scelta o lo stato precedente che lo ha prodotto; alla fine risali all'indietro dallo stato finale e inverti il risultato.
+\end{itemize}
+}
+
+\algo[LIS]{LIS (Longest Increasing Subsequence)}{O(N\log N)}{0-based}
+  {Trova la sottosequenza strettamente crescente più lunga di un array e la ricostruisce. Serve anche per il Teorema di Dilworth (il minimo numero di catene non-decrescenti per coprire un array è la lunghezza della LIS strettamente decrescente).}
+  {Chiama \texttt{auto seq = lis(a);} (la lunghezza è \texttt{seq.size()}). Se ti serve una sottosequenza \textbf{non-decrescente} (cioè elementi uguali ammessi), sostituisci \texttt{lower\_bound} con \texttt{upper\_bound}.}
+  {code/dp/lis.cpp}
+
+\algo[Knapsack]{Knapsack (0/1, Illimitato, per Valore) e Monete}{O(NW) / O(NV)}{0-based}
+  {Raccoglie le quattro varianti più comuni: zaino 0/1 (ogni oggetto al più una volta, ciclo sulla capacità \textbf{all'indietro}), zaino illimitato (copie infinite, ciclo \textbf{in avanti}), zaino 0/1 quando la capacità $W$ è enorme ($\le 10^9$) ma la somma dei valori è piccola ($\le 10^5$), e conteggio modi con monete.}
+  {\textbf{Differenza fondamentale nel conteggio monete (\texttt{coin\_ways}):} se il ciclo esterno scorre sulle monete e quello interno sulla somma, conti le \textbf{combinazioni} (l'ordine non conta, es. $1+2$ e $2+1$ sono uguali); se inverti i due cicli (esterno sulla somma, interno sulle monete), conti le \textbf{permutazioni} (l'ordine conta).}
+  {code/dp/knapsack.cpp}
+
+\algo[LCS / Edit]{LCS (con Ricostruzione) ed Edit Distance}{O(NM)}{0-based}
+  {Trova la sottosequenza comune più lunga tra due stringhe (ricostruendola) oppure il minimo numero di inserimenti, cancellazioni e sostituzioni per trasformare una stringa nell'altra.}
+  {Chiama \texttt{string s = lcs(a, b);} oppure \texttt{int d = edit\_distance(a, b);}. Entrambe funzionano allo stesso modo anche su due \texttt{vector<int>} invece che su \texttt{string}.}
+  {code/dp/lcs_edit.cpp}
+
+\algo[k-Partition]{DP $k$-Partitioning (Generica, Min-Max e D\&C)}{O(KN^2) / O(N\log S)}{0-based}
+  {Serve quando devi tagliare un array $a[0..n-1]$ in $K$ blocchi contigui non vuoti minimizzando o massimizzando una funzione di costo, eventualmente rispettando una condizione su ogni blocco (lunghezza, somma, numero di distinti, ecc.).}
+  {\textbf{Quale delle tre versioni scegliere in gara:}
+   (1) \textbf{\texttt{k\_partition\_min} ($O(KN^2)$, con ricostruzione dei blocchi):} è la versione più generale. Passi una funzione \texttt{cost(j, i)} che calcola il costo del blocco \texttt{a[j..i-1]} (usando somme prefisse o altro); se il blocco viola una condizione del problema, fai restituire \texttt{INF} (e la DP scarta automaticamente quel taglio). Per massimizzare invece di minimizzare, usa \texttt{NEG = -4e18} e inverti \texttt{<} in \texttt{>}.
+   (2) \textbf{\texttt{min\_max\_partition} ($O(N \log S)$):} se tutti gli $a_i \ge 0$ e devi minimizzare il \textit{massimo} costo tra i $K$ blocchi (es. ``dividi i libri tra $K$ persone riducendo il carico massimo''), \textbf{non usare la DP quadratica}: fai Binary Search sulla soglia massima e verifica greedy in $O(N)$! (Per il problema opposto, massimizzare il blocco minimo, inverti il greedy creando un nuovo blocco appena raggiungi la soglia.)
+   (3) \textbf{\texttt{k\_partition\_dnc} ($O(KN\log N)$):} usala quando $N, K \le 5000$ e il punto di taglio ottimo non torna mai indietro al crescere di $i$ (tipico dei costi quadratici o convessi). Se inoltre i blocchi validi hanno lunghezza in $[L, R]$ e costo additivo, puoi scendere a $O(KN)$ con una Monotonic Deque.}
+  {code/dp/k_partition.cpp}
+
+\algo[Digit/Int DP]{Digit DP e Interval DP}{O(D \cdot S) / O(N^3)}{0-based}
+  {\textbf{Digit DP} conta quanti interi in $[L, R]$ rispettano una proprietà sulle cifre (anche fino a $10^{18}$). \textbf{Interval DP} risolve problemi di fusione o partizione ottima di intervalli adiacenti ($N \le 500$).}
+  {\textbf{Digit DP:} calcola la risposta su $[L, R]$ come \texttt{d.count\_up\_to(R, k) - d.count\_up\_to(L - 1, k)}. Il flag \texttt{tight} indica se finora hai copiato esattamente le cifre del limite superiore; il flag \texttt{lz} indica se sei ancora sugli zeri iniziali (utile se la proprietà riguarda cifre adiacenti o il conteggio dello zero). Non togliere il \texttt{memset} in \texttt{count\_up\_to} perché il numero di cifre cambia tra \texttt{L-1} e \texttt{R}.
+   \textbf{Interval DP:} il ciclo esterno deve sempre scorrere sulla \textbf{lunghezza} \texttt{len} crescente. Se l'array è circolare, duplicalo in un array lungo $2N$ e prendi il migliore tra tutti gli intervalli \texttt{dp[i][i + N - 1]}.}
+  {code/dp/digit_interval.cpp}
+
+\topicbox{Bitmask \& SOS}{Bitmask DP (TSP), SOS DP e Broken Profile}{$N \le 20 / 12$}
+{\trdtext
+\textbf{1. Bitmask DP classica (TSP / visitare tutti i nodi, $O(N^2 2^N)$):}
+usala quando $N \le 20$ e lo stato dipende da \textit{quali} elementi hai già usato (\texttt{mask}) e da \textit{quale} elemento è l'ultimo (\texttt{u}):
+\begin{lstlisting}[language=C++]
+vector<vector<ll>> dp(1 << n, vector<ll>(n, 4e18));
+dp[1][0] = 0; // partenza dal nodo 0 (maschera 000..01)
+for (int m = 1; m < (1 << n); m++)
+  for (int u = 0; u < n; u++) if (dp[m][u] < 4e18)
+    for (int v = 0; v < n; v++) if (!(m & (1 << v)))
+      dp[m | (1 << v)][v] = min(dp[m | (1 << v)][v],
+                                dp[m][u] + cost[u][v]);
+\end{lstlisting}
+\textbf{Trucco anti-simmetria per abbinare elementi a coppie:} invece di provare tutte le coppie $(u, v)$ libere ($O(N^2 2^N)$), prendi sempre il \textit{primo} elemento libero \texttt{int u = \_\_builtin\_ctz(\textasciitilde mask);} e prova ad abbinarlo solo con un altro elemento libero \texttt{v > u}: riduci il tempo a $O(N 2^N)$ senza perdere nessuna soluzione!
+
+\vspace{2pt}\textbf{2. SOS DP (Sum Over Subsets, $O(N 2^N)$):}
+calcola per ogni maschera \texttt{m} la somma \texttt{f[m]} $= \sum_{s \subseteq m} a[s]$ su tutte le sue sottomaschere (inizializza \texttt{f = a}). Utile quando il ciclo ingenuo $O(3^N)$ sulle sottomaschere è troppo lento ($N \approx 20$):
+\begin{lstlisting}[language=C++]
+for (int b = 0; b < n; b++)
+  for (int m = 0; m < (1 << n); m++)
+    if (m & (1 << b)) f[m] += f[m ^ (1 << b)];
+\end{lstlisting}
+
+\vspace{2pt}\textbf{3. Broken Profile DP (tassellare griglie strette $N \times M$ con $N \le 12$):}
+scorre la griglia una cella alla volta (colonna per colonna, dall'alto in basso) mantenendo nella \texttt{mask} quali celle della ``frontiera'' sono già occupate da un domino orizzontale precedente. La risposta finale è \texttt{cur[0]} (nessun domino che sporge oltre l'ultima colonna):
+\begin{lstlisting}[language=C++]
+vector<ll> cur(1 << N, 0), nxt; cur[0] = 1;
+for (int c = 0; c < M; c++)
+  for (int r = 0; r < N; r++) {
+    nxt.assign(1 << N, 0);
+    for (int mask = 0; mask < (1 << N); mask++) {
+      ll w = cur[mask]; if (!w) continue;
+      if (mask & (1 << r)) nxt[mask ^ (1 << r)] += w;
+      else {
+        nxt[mask | (1 << r)] += w;
+        if (r + 1 < N && !(mask & (1 << (r + 1))))
+          nxt[mask | (1 << (r + 1))] += w;
+      }
+    }
+    cur.swap(nxt);
+  }
+\end{lstlisting}
+}
+
+\topicbox{Tree DP \& Giochi}{DP su Albero (Knapsack, Rerooting) e Teoria dei Giochi}{$O(NK)$ / Nim}
+{\trdtext
+\textbf{Tree Knapsack in $O(NK)$:} calcola \texttt{dp[u][c]} = massimo valore scegliendo \texttt{c} nodi nel sottoalbero di \texttt{u}. Anche se sembra $O(NK^2)$, limitare i due cicli alla taglia reale dei sottoalberi (\texttt{lu = min(K, sz\_u)}, \texttt{lv = min(K, sz\_v)}) garantisce matematicamente $O(NK)$ su tutto l'albero!
+\begin{lstlisting}[language=C++]
+void dfs_knap(int u, int p, int K, const vector<ll>& w,
+              const vector<vi>& adj, vector<vector<ll>>& dp) {
+  const ll NEG = -4e18;
+  dp[u].assign(2, NEG); dp[u][0] = 0;
+  if (K >= 1) dp[u][1] = w[u];
+  int sz_u = 1;
+  for (int v : adj[u]) {
+    if (v == p) continue;
+    dfs_knap(v, u, K, w, adj, dp);
+    int lu = min(K, sz_u), lv = min(K, (int)dp[v].size() - 1);
+    vector<ll> ndp(min(K, lu + lv) + 1, NEG);
+    for (int i = 0; i <= lu; i++) if (dp[u][i] != NEG)
+      for (int j = 0; j <= lv && i + j <= K; j++)
+        if (dp[v][j] != NEG)
+          ndp[i + j] = max(ndp[i + j], dp[u][i] + dp[v][j]);
+    dp[u].swap(ndp); sz_u += lv;
+  }
+}
+\end{lstlisting}
+\begin{itemize}
+  \item \textbf{Rerooting DP in $O(N)$ (calcolare la risposta per ogni radice):} fai una prima DFS dal basso verso l'alto per calcolare i risultati sui sottoalberi \texttt{sub[u]}. Poi fai una seconda DFS dall'alto verso il basso: per passare al figlio \texttt{ch[i]} il contributo di ``tutto il resto dell'albero'', combina il contributo che arriva da sopra (\texttt{up[u]}) con i prefissi e suffissi degli altri figli \texttt{merge(pref[i-1], suff[i+1])}. Usare prefissi e suffissi funziona sempre, anche per \texttt{max}/\texttt{min} dove non puoi ``sottrarre'' un figlio!
+  \item \textbf{Giochi a somma zero (Minimax):} se i due giocatori si contendono punti da una somma totale $S$, definisci \texttt{dp[s]} come la massima differenza (miei punti meno punti avversario) ottenibile partendo dallo stato \texttt{s}: vale \texttt{dp[s] = max(guadagno - dp[t])}. Alla fine il primo giocatore ottiene $(S + \text{dp}[s_0]) / 2$.
+  \item \textbf{Giochi imparziali senza cicli (Teorema di Sprague-Grundy):} se entrambi i giocatori hanno le stesse mosse legali e perde chi non può muovere, assegna a ogni stato il numero di Grundy $G(u) = \text{mex}\{G(v) : u \to v\}$ (il più piccolo intero $\ge 0$ assente tra gli stati raggiungibili). Se il gioco è composto da più sottogiochi indipendenti (come le pile del Nim), il valore complessivo è lo \textbf{XOR} dei singoli $G$: il giocatore di turno perde se e solo se lo XOR totale vale $0$.
+  \item \textbf{Giochi su grafo con cicli (Analisi Retrograda, $O(V+E)$):} parti dagli stati senza mosse (\texttt{out\_deg == 0}) marcandoli come perdenti (\texttt{-1}) e risali sugli archi inversi con una BFS: uno stato che può raggiungere almeno un \texttt{-1} è vincente (\texttt{+1}); uno stato i cui archi vanno tutti a stati \texttt{+1} (\texttt{rem\_out[u] == 0}) diventa perdente (\texttt{-1}). Gli stati mai raggiunti alla fine sono pareggi (\texttt{0}, gioco infinito).
+\end{itemize}
+\begin{lstlisting}[language=C++]
+int mex_vec(vi& v) {
+  sort(v.begin(), v.end());
+  v.erase(unique(v.begin(), v.end()), v.end());
+  int m = 0;
+  for (int x : v) { if (x == m) m++; else if (x > m) break; }
+  return m;
+}
+\end{lstlisting}
+}
+
+\algo[Search/Greedy]{Binary Search, Ternary Search e Regret Greedy}{O(\log N) / O(N\log N)}{Pattern}
+  {Ricerca binaria sulla risposta (interi e reali) per condizioni monotone, ricerca ternaria per trovare il minimo o massimo di funzioni unimodali (a forma di U o campana), e scheduling con coda di priorità (Regret Greedy).}
+  {Usa \texttt{first\_true(lo, hi, ok)} per il più piccolo intero che soddisfa \texttt{ok}, \texttt{last\_true(lo, hi, ok)} per il più grande, e \texttt{bs\_double(0, 1e9, ok)} per risposte reali (100 iterazioni fisse evitano errori di arrotondamento). Per funzioni unimodali usa \texttt{ternary\_min\_int} / \texttt{ternary\_min\_double} (cambia \texttt{<} in \texttt{>} per il massimo).}
+  {code/dp/search_greedy.cpp}
+
+\algo[Pareto]{Frontiera di Pareto (Statica e Dinamica)}{O(\log N) \text{ amm.}}{2D (x, y)}
+  {Usala quando ogni oggetto o stato di una DP ha due parametri $(x, y)$ (ad esempio costo e valore, tempo e punteggio, o coordinate 2D) e un elemento peggiore su entrambi i parametri rispetto a un altro è inutile (dominato). Scartando tutti gli elementi dominati, la frontiera rimasta è strettamente monotona e risponde a query in $O(\log N)$.}
+  {\textbf{Versione dinamica (\texttt{ParetoFront}):} mantiene i punti migliori cercando $x$ piccolo e $y$ grande (es. ``con costo al massimo $X$, qual è il valore massimo?''). Chiama \texttt{pf.add(x, y);} e interroga con \texttt{pf.max\_y(X)} oppure \texttt{pf.dominated(x, y)}. Se devi ottimizzare una direzione diversa, ti basta negare una coordinata: per minimizzare sia $x$ sia $y$ inserisci \texttt{(x, -y)}; per massimizzare sia $x$ sia $y$ inserisci \texttt{(-x, y)}. Ogni punto viene inserito ed eventualmente eliminato al più una volta, quindi $N$ operazioni costano $O(N \log N)$ totali.
+   \textbf{Versione statica (\texttt{pareto\_static}):} se hai già tutti i punti in anticipo e vuoi estrarre lo skyline (massimizzando sia $x$ sia $y$), ordina e filtra in un solo passaggio $O(N \log N)$ senza \texttt{std::map}.}
+  {code/dp/pareto.cpp}
+
+\topicbox{Greedy \& MITM}{Pattern Greedy, Meet-in-the-Middle e Query Offline}{Tecniche}
+{\trdtext
+\begin{itemize}
+  \item \textbf{Meet-in-the-Middle (quando $N \le 40$, troppo grande per $2^N$):} dividi gli $N$ elementi in due metà di al più $20$ elementi ciascuna. Genera tutte le $2^{N/2} \le 10^6$ somme (o stati) possibili della prima metà in un vettore $L$ e della seconda metà in un vettore $R$. Ordina $R$, poi per ogni valore $x \in L$ cerca in $R$ il complemento migliore con \texttt{lower\_bound} o \texttt{upper\_bound} (ad esempio per trovare la somma massima $\le S$ oppure contare i sottoinsiemi con somma esattamente $S$).
+  \item \textbf{Exchange Argument (dimostrare qual è l'ordinamento greedy ottimo):} chiediti quando conviene mettere un elemento $a$ immediatamente prima di un elemento $b$. Se scambiarli migliora (o non peggiora) la soluzione indipendentemente dal resto, ordina l'intero array con quella regola. \textit{Esempio classico (regola di Smith):} hai compiti con durata $t_i$ e peso $w_i$ e vuoi minimizzare la somma dei tempi di completamento pesati $\sum w_i C_i$; confrontando $(a, b)$ contro $(b, a)$ conviene mettere $a$ prima di $b$ quando $t_a w_b < t_b w_a$ (moltiplica in \texttt{ll} o \texttt{\_\_int128\_t} evitando divisioni!).
+  \item \textbf{Regret Greedy (greedy con ``ripensamento'' via \texttt{priority\_queue}):} quando una scelta locale sembra buona ma può bloccarti più avanti, prendi comunque l'elemento e salvalo in un heap; se violi un vincolo (ad esempio il tempo totale supera la scadenza $d_i$), annulla la scelta peggiore fatta finora rimuovendo la cima dell'heap (vedi \texttt{regret\_courses} sopra).
+  \item \textbf{Query Offline e Inversione del Tempo:} se l'input ti dà tutte le query in anticipo, puoi riordinarle a tuo favore! Ad esempio per ``quanti valori distinti nell'intervallo \texttt{[l, r]}?'' ordina le query per \texttt{r} crescente e aggiorna l'ultima posizione di ogni valore su un Fenwick Tree. Per problemi con ``cancellazione di archi e query di connettività'', rimuovi subito tutti gli archi cancellati e processa le query \textbf{all'indietro} nel tempo, trasformando le cancellazioni in semplici aggiunte gestibili con la DSU!
+  \item \textbf{Invarianti (scoprire subito se una configurazione è raggiungibile):} chiediti quale quantità resta invariata (o cambia in modo fisso) a ogni mossa: controlla sempre somma totale, resto modulo $k$, XOR di tutti gli elementi, parità delle inversioni, oppure colorazione a scacchiera \texttt{(r + c) \% 2} su griglie (es. ogni domino $1\times 2$ copre sempre una cella bianca e una nera).
+\end{itemize}
+}

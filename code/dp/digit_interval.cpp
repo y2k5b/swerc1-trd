@@ -6,7 +6,7 @@ struct DigitDP {
 
   ll dfs(int pos, bool tight, bool lz, int sum) {
     if (sum > target) return 0;
-    if (pos == (int)S.size()) return (!lz && sum == target) ? 1 : 0;
+    if (pos == (int)S.size()) return (sum == target) ? 1 : 0;
     if (!tight && !lz && memo[pos][sum] != -1) return memo[pos][sum];
     int hi = tight ? (S[pos] - '0') : 9;
     ll ans = 0;
