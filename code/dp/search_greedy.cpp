@@ -10,7 +10,7 @@ ll first_true(ll lo, ll hi, F ok) {
   return ans; // hi + 1 se nessun x soddisfa ok
 }
 
-// Ultimo x in [lo, hi] con ok(x) == true
+// Binary Search su interi: ultimo x in [lo, hi] con ok(x) == true
 template <class F>
 ll last_true(ll lo, ll hi, F ok) {
   ll ans = lo - 1;

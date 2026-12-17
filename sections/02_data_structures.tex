@@ -1,8 +1,8 @@
 \section{Strutture Dati}
 
-\algo[Prefix/Diff]{Prefix Sum 2D e Difference Array (1D/2D)}{O(RC) / O(1)}{0-based}
-  {Calcola somme su rettangoli di una griglia statica in tempo costante, oppure applica molti aggiornamenti ``aggiungi $v$ a un intervallo/rettangolo'' offline in $O(1)$ ciascuno ricostruendo il risultato alla fine.}
-  {Per griglie statiche: \texttt{Prefix2D p(a); p.query(r1, c1, r2, c2);} (tutti gli estremi sono inclusivi). Per aggiornamenti offline su intervalli: \texttt{Diff1D d(n); d.add(l, r, v); auto a = d.build();} (analogo per \texttt{Diff2D}).}
+\algo[Prefix/Diff]{Prefix Sum e Difference Array (1D/2D)}{O(N) / O(1)}{0-based}
+  {Calcola somme su intervalli o rettangoli statici in tempo costante $O(1)$, oppure applica molti aggiornamenti ``aggiungi $v$ a un intervallo/rettangolo'' offline in $O(1)$ ciascuno ricostruendo il risultato finale in tempo lineare.}
+  {Per somme statiche: \texttt{auto p = build\_pref1d(a); query\_pref1d(p, l, r);} (in 2D: \texttt{build\_pref2d} / \texttt{query\_pref2d}, tutti gli estremi inclusivi). Per aggiornamenti offline: \texttt{Diff1D d(n); d.add(l, r, v); auto a = d.build();} (analogo per \texttt{Diff2D}).}
   {code/ds/prefix_diff.cpp}
 
 \algo[Mono/Window]{Monotonic Stack, Sliding Min e Two Pointers}{O(N)}{0-based}

@@ -1,24 +1,30 @@
-// Prefix Sum 2D (0-based): build O(RC), query rettangolo O(1)
-struct Prefix2D {
-  int R, C;
-  vector<vector<ll>> p;
+template <class T>
+vector<ll> build_pref1d(const vector<T>& a) {
+  int n = (int)a.size();
+  vector<ll> p(n + 1, 0);
+  for (int i = 0; i < n; i++) p[i + 1] = p[i] + a[i];
+  return p;
+}
 
-  Prefix2D(const vector<vector<ll>>& a)
-      : R((int)a.size()), C(R ? (int)a[0].size() : 0),
-        p(R + 1, vector<ll>(C + 1, 0)) {
-    for (int r = 0; r < R; r++)
-      for (int c = 0; c < C; c++)
-        p[r + 1][c + 1] = a[r][c] + p[r][c + 1]
-                        + p[r + 1][c] - p[r][c];
-  }
+ll query_pref1d(const vector<ll>& p, int l, int r) {
+  if (l > r) return 0;
+  return p[r + 1] - p[l];
+}
 
-  // Somma sul rettangolo chiuso [r1..r2] x [c1..c2]
-  ll query(int r1, int c1, int r2, int c2) const {
-    if (r1 > r2 || c1 > c2) return 0;
-    return p[r2 + 1][c2 + 1] - p[r1][c2 + 1]
-         - p[r2 + 1][c1] + p[r1][c1];
-  }
-};
+template <class T>
+vector<vector<ll>> build_pref2d(const vector<vector<T>>& a) {
+  int R = (int)a.size(), C = R ? (int)a[0].size() : 0;
+  vector<vector<ll>> p(R + 1, vector<ll>(C + 1, 0));
+  for (int r = 0; r < R; r++)
+    for (int c = 0; c < C; c++)
+      p[r + 1][c + 1] = a[r][c] + p[r][c + 1] + p[r + 1][c] - p[r][c];
+  return p;
+}
+
+ll query_pref2d(const vector<vector<ll>>& p, int r1, int c1, int r2, int c2) {
+  if (r1 > r2 || c1 > c2) return 0;
+  return p[r2 + 1][c2 + 1] - p[r1][c2 + 1] - p[r2 + 1][c1] + p[r1][c1];
+}
 
 // Difference Array 1D (0-based): range add O(1), build O(N)
 struct Diff1D {
