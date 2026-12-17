@@ -24,8 +24,8 @@
   \item \textbf{Cerchi e aree di intersezione:}
     uno spicchio (settore) di raggio $r$ e angolo $\theta$ radianti ha area $\frac{1}{2}r^2\theta$; togliendo il triangolo resta il segmento circolare di area $\frac{1}{2}r^2(\theta - \sin\theta)$.
     Dati due cerchi con centri a distanza $d$: si intersecano se $|r_1 - r_2| \le d \le r_1 + r_2$. Per l'area della loro intersezione: se $d \ge r_1 + r_2$ è $0$; se $d \le |r_1 - r_2|$ uno è dentro l'altro e l'area è $\pi \min(r_1, r_2)^2$; altrimenti somma i due segmenti circolari usando gli angoli $\theta_1 = 2\arccos\bigl(\frac{r_1^2 - r_2^2 + d^2}{2 r_1 d}\bigr)$ e l'analogo $\theta_2$ scambiando $r_1$ con $r_2$.
-  \item \textbf{Poligoni e Teorema di Pick (vertici con coordinate intere):}
-    la formula di Shoelace calcola il doppio dell'area senza divisioni: $2A = \bigl|\sum (x_i y_{i+1} - y_i x_{i+1})\bigr|$.
+  \item \textbf{Formula di Shoelace (area poligono) e Teorema di Pick:}
+    dati i vertici $(x_0,y_0),\dots,(x_{n-1},y_{n-1})$ in ordine lungo il perimetro ($x_n=x_0,\, y_n=y_0$), la \textbf{Shoelace formula} calcola il doppio dell'area senza divisioni: $2A = \bigl|\sum_{i=0}^{n-1} (x_i y_{i+1} - y_i x_{i+1})\bigr|$ (senza modulo dà il doppio dell'area con segno: $>0$ CCW, $<0$ CW; implementata in \texttt{polygon\_area2}).
     Se tutti i vertici hanno coordinate intere, il numero di punti a coordinate intere lungo il bordo del poligono è $B = \sum \gcd(|x_{i+1}-x_i|,\, |y_{i+1}-y_i|)$. Il Teorema di Pick lega area, punti sul bordo $B$ e punti strettamente interni $I$:
     $$2A = 2I + B - 2 \quad \implies \quad I = \frac{2A - B + 2}{2}$$
   \item \textbf{Trucco Manhattan $\leftrightarrow$ Chebyshev (rotazione di $45^\circ$):}
@@ -39,9 +39,9 @@
 \end{itemize}
 }
 
-\algo[Geo2D Int]{Geometria 2D Intera (Orient, Segmenti, Poligoni, Hull)}{O(N\log N) \text{ hull}}{2D int64}
-  {Contiene tutte le operazioni esatte senza virgola mobile: prodotto scalare e vettoriale, orientamento (sinistra/destra), intersezione tra segmenti, ordinamento per angolo polare, area di poligoni, punto in poligono, Convex Hull e controllo se un punto sta dentro un poligono convesso in $O(\log N)$.}
-  {Per l'area reale dividi per due alla fine: \texttt{abs(polygon\_area2(p)) / 2.0}.
+\algo[Geo2D Int]{Geometria 2D Intera (Orient, Segmenti, Shoelace, Hull)}{O(N\log N) \text{ hull}}{2D int64}
+  {Contiene tutte le operazioni esatte senza virgola mobile: prodotto scalare e vettoriale, orientamento (sinistra/destra), intersezione tra segmenti, ordinamento per angolo polare, area di poligoni (Shoelace formula), punto in poligono, Convex Hull e controllo se un punto sta dentro un poligono convesso in $O(\log N)$.}
+  {Per l'area di un poligono (\textbf{Shoelace formula}, vertici in ordine CW o CCW): \texttt{abs(polygon\_area2(p)) / 2.0}.
    Sia \texttt{point\_in\_polygon} sia \texttt{in\_convex\_hull} restituiscono \texttt{1} se il punto è strettamente interno, \texttt{0} se è sul bordo e \texttt{-1} se è esterno (per \texttt{in\_convex\_hull} il poligono deve essere in ordine antiorario senza vertici collineari sui lati).
    \textbf{Se vuoi mantenere anche i punti collineari lungo il bordo del Convex Hull:} cambia \texttt{<= 0} in \texttt{< 0} dentro \texttt{convex\_hull} (ma gestisci a parte il caso in cui tutti i punti siano allineati, altrimenti vengono duplicati). \texttt{cmp\_polar} non accetta il punto \texttt{(0, 0)}.\par
    {\vspace{2pt}\centering

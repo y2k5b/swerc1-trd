@@ -45,7 +45,7 @@ bool cmp_polar(Pt a, Pt b) {
   return a.cross(b) > 0;
 }
 
-// Doppio dell'area con segno (>0 se CCW, <0 se CW)
+// Shoelace formula: 2*area con segno (>0 CCW, <0 CW)
 ll polygon_area2(const vector<Pt>& poly) {
   ll res = 0;
   int n = (int)poly.size();
